@@ -69,7 +69,7 @@ const graphTheme: Theme = {
 }
 
 export function HandshakeGraphTab() {
-  const { modules, contacts, communicationStats, setSelectedModule, setActiveTab } =
+  const { modules, contacts, setSelectedModule, setActiveTab } =
     useHandshakeStore()
 
   const graphRef = useRef<GraphCanvasRef | null>(null)
@@ -112,37 +112,18 @@ export function HandshakeGraphTab() {
             id: edgeId,
             source: moduleName,
             target: contact.name,
-            label: contact.message_count ? `${contact.message_count}` : undefined,
-            fill:
-              contact.failure_count && contact.failure_count > 0
-                ? '#f38ba8'
-                : undefined,
+            label: contact.add_reason || undefined,
+            fill: contact.status === 'OFFLINE' ? '#f38ba8' : undefined,
           })
         }
       })
     })
 
-    // 從通訊統計建立邊（如果沒有從小清單建立）
-    communicationStats.forEach((stat) => {
-      const edgeId = `${stat.source}->${stat.target}`
-      if (!edges.some((e) => e.id === edgeId)) {
-        edges.push({
-          id: edgeId,
-          source: stat.source,
-          target: stat.target,
-          label: `${stat.message_count}`,
-          fill:
-            stat.failure_count > 0
-              ? '#f38ba8'
-              : stat.success_count > 0
-                ? '#a6e3a1'
-                : undefined,
-        })
-      }
-    })
+    // 通訊統計端點：後端尚未提供
+    // communicationStats 永遠為空陣列
 
     return { graphNodes: nodes, graphEdges: edges }
-  }, [modules, contacts, communicationStats])
+  }, [modules, contacts])
 
   // Auto-fit
   useEffect(() => {

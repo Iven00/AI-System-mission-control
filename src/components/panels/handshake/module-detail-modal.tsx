@@ -55,7 +55,11 @@ export function ModuleDetailModal({ module, onClose }: Props) {
     if (!newContactName.trim()) return
     setError(null)
     try {
-      const res = await addContact(module.name, newContactName.trim())
+      const res = await addContact(
+        module.name,
+        newContactName.trim(),
+        'manual'
+      )
       setContacts(module.name, [...moduleContacts, res.contact])
       setNewContactName('')
       setAddingContact(false)
@@ -66,7 +70,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
 
   const handleRemoveContact = async (targetName: string) => {
     try {
-      await removeContact(module.name, targetName)
+      await removeContact(targetName, module.name, 'manual')
       setContacts(
         module.name,
         moduleContacts.filter((c) => c.name !== targetName)
@@ -249,9 +253,9 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                             {contact.name}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {contact.message_count ?? 0} 次通訊
-                            {contact.failure_count
-                              ? ` · ${contact.failure_count} 次失敗`
+                            {contact.add_reason || '手動加入'}
+                            {contact.last_seen_at
+                              ? ` · 最後同步 ${new Date(contact.last_seen_at).toLocaleString()}`
                               : ''}
                           </div>
                         </div>
@@ -273,7 +277,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
 
           {activeTab === 'stats' && (
             <div className="text-center py-8 text-muted-foreground/60">
-              統計功能開發中
+              後端尚未提供
             </div>
           )}
         </div>

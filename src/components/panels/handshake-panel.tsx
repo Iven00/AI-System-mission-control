@@ -64,15 +64,15 @@ export function HandshakePanel() {
           listNames().catch(() => ({ names: [] })),
           getParams().catch(() => ({ params: {}, version: 0 })),
           getStatus().catch(() => null),
-          getCommunicationStats().catch(() => ({ stats: [] })),
-          getAnalysisReport().catch(() => null),
+          getCommunicationStats(),
+          getAnalysisReport(),
         ])
 
       setModules(modulesRes.entries, modulesRes.registry_version)
       setNames(namesRes.names)
       setParams(paramsRes.params, paramsRes.version)
       if (statusRes) setSystemStatus(statusRes)
-      setCommunicationStats(statsRes.stats)
+      if (statsRes) setCommunicationStats(statsRes.stats)
       setAnalysisReport(analysisRes)
       setConnected(true)
     } catch (err) {

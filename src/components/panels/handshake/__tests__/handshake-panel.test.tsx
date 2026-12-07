@@ -13,6 +13,32 @@
  * - 通過：測試成功
  * - 失敗：測試失敗
  * - 阻塞：無法連線到真實端點
+ * 
+ * 端點對齊狀態（AI-System PR #2, commit 04f39d6）：
+ * 
+ * ✅ 已對齊端點：
+ *   - POST /api/names                     建立名稱
+ *   - DELETE /api/names/{name}            刪除名稱
+ *   - DELETE /api/names/{name}/credential 撤銷憑證
+ *   - GET /api/modules                    查詢模組清單
+ *   - GET /api/modules/{name}             查詢單一模組
+ *   - GET /api/contacts                   查詢所有模組小清單
+ *   - POST /api/contacts                  新增聯絡人（帶 owner, contact_name, reason）
+ *   - DELETE /api/contacts/{contact_name} 移除聯絡人（帶 owner, reason）
+ *   - GET /api/modules/{name}/contacts    查詢單一模組小清單
+ *   - GET /api/params                     取得參數
+ *   - PUT /api/params/{name}              設定參數
+ *   - GET /api/status                     系統狀態
+ *   - GET /api/health                     健康檢查
+ *   - GET /api/events                     SSE 事件流
+ * 
+ * ❌ 後端尚未提供：
+ *   - GET /api/stats/communications       通訊統計
+ *   - GET /api/analysis/latest            分析報告
+ * 
+ * SSE 事件（已對齊）：
+ *   - contact_added                       聯絡人加入小清單
+ *   - contact_removed                     聯絡人從小清單移除
  */
 
 import { describe, it, expect, beforeAll } from 'vitest'
@@ -20,21 +46,22 @@ import { describe, it, expect, beforeAll } from 'vitest'
 const HANDSHAKE_SERVER_URL = process.env.HANDSHAKE_SERVER_URL
 
 // 追溯矩陣：V01-V14 測試案例對應
+// 標記：✅ 端點已對齊 | ⚠️ 部分端點尚未提供 | ❌ 端點尚未提供
 const TRACEABILITY_MATRIX = {
-  V01: '面板建名發憑證後可註冊',
-  V02: '撤銷後註冊被拒',
-  V03: '刪名後送件 NOT_FOUND',
-  V04: '註冊後 5 秒內出現在總表',
-  V05: '離線/恢復燈號依序變化',
-  V06: '小清單增刪反映在關係圖',
-  V07: '連線通訊量與失敗數與 log 一致',
-  V08: '詳細頁與 log 一致',
-  V09: '改參數真的生效並記 param_changed',
-  V10: '不合法參數被擋且交握無變化',
-  V11: '分析報告一鍵採用、param_changed 帶報告 ID',
-  V12: '面板與交握斷線時顯示斷線不顯示過期狀態',
-  V13: '未登入不可看不可操作',
-  V14: '每個按鈕表單正常與錯誤路徑各一',
+  V01: { desc: '面板建名發憑證後可註冊', status: '✅ 端點已對齊', endpoints: ['POST /api/names', 'POST /api/register'] },
+  V02: { desc: '撤銷後註冊被拒', status: '✅ 端點已對齊', endpoints: ['DELETE /api/names/{name}/credential', 'POST /api/register'] },
+  V03: { desc: '刪名後送件 NOT_FOUND', status: '✅ 端點已對齊', endpoints: ['DELETE /api/names/{name}', 'POST /api/delivery'] },
+  V04: { desc: '註冊後 5 秒內出現在總表', status: '✅ 端點已對齊', endpoints: ['GET /api/modules', 'SSE module_registered'] },
+  V05: { desc: '離線/恢復燈號依序變化', status: '✅ 端點已對齊', endpoints: ['GET /api/modules', 'SSE status_changed'] },
+  V06: { desc: '小清單增刪反映在關係圖', status: '✅ 端點已對齊', endpoints: ['GET /api/contacts', 'POST /api/contacts', 'DELETE /api/contacts/{name}', 'SSE contact_added', 'SSE contact_removed'] },
+  V07: { desc: '連線通訊量與失敗數與 log 一致', status: '❌ 後端尚未提供', endpoints: ['GET /api/stats/communications（尚未提供）'] },
+  V08: { desc: '詳細頁與 log 一致', status: '✅ 端點已對齊', endpoints: ['GET /api/modules/{name}', 'GET /api/modules/{name}/contacts'] },
+  V09: { desc: '改參數真的生效並記 param_changed', status: '✅ 端點已對齊', endpoints: ['PUT /api/params/{name}', 'SSE param_changed'] },
+  V10: { desc: '不合法參數被擋且交握無變化', status: '✅ 端點已對齊', endpoints: ['PUT /api/params/{name}（前端驗證）'] },
+  V11: { desc: '分析報告一鍵採用、param_changed 帶報告 ID', status: '❌ 後端尚未提供', endpoints: ['GET /api/analysis/latest（尚未提供）'] },
+  V12: { desc: '面板與交握斷線時顯示斷線不顯示過期狀態', status: '✅ 端點已對齊', endpoints: ['GET /api/health', 'SSE connection'] },
+  V13: { desc: '未登入不可看不可操作', status: '✅ 端點已對齊', endpoints: ['Mission Control 認證'] },
+  V14: { desc: '每個按鈕表單正常與錯誤路徑各一', status: '⚠️ 部分端點尚未提供', endpoints: ['所有 API 端點'] },
 }
 
 async function checkHandshakeConnection(): Promise<boolean> {
@@ -89,7 +116,7 @@ describe('交握模組面板測試', () => {
   })
 
   describe('V07: 連線通訊量與失敗數與 log 一致', () => {
-    it.todo('通訊統計應與日誌一致')
+    it.todo('阻塞：GET /api/stats/communications 後端尚未提供')
   })
 
   describe('V08: 詳細頁與 log 一致', () => {
@@ -107,7 +134,7 @@ describe('交握模組面板測試', () => {
   })
 
   describe('V11: 分析報告一鍵採用、param_changed 帶報告 ID', () => {
-    it.todo('套用建議後 param_changed 應帶有報告 ID')
+    it.todo('阻塞：GET /api/analysis/latest 後端尚未提供')
   })
 
   describe('V12: 面板與交握斷線時顯示斷線不顯示過期狀態', () => {
@@ -151,8 +178,7 @@ describe('交握模組面板測試', () => {
     })
 
     describe('套用建議按鈕', () => {
-      it.todo('正常路徑：成功套用建議值')
-      it.todo('錯誤路徑：API 錯誤時應顯示錯誤訊息')
+      it.todo('阻塞：GET /api/analysis/latest 後端尚未提供，無建議可套用')
     })
 
     describe('重新整理按鈕', () => {

@@ -125,7 +125,23 @@ export function HandshakeParamsTab() {
         </div>
       )}
 
-      {/* Analysis Report */}
+      {/* Analysis Report - 後端尚未提供 */}
+      {!analysisReport && (
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-3">
+            <div className="text-yellow-400/70 text-lg">⚠</div>
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">
+                分析報告
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                後端尚未提供
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {analysisReport && analysisReport.status === 'sufficient' && (
         <div className="bg-card border border-border rounded-lg p-4">
           <div className="flex items-center justify-between mb-3">

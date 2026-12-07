@@ -32,16 +32,91 @@ export interface NameEntry {
   revoked?: boolean
 }
 
+/**
+ * 小清單聯絡人條目
+ * 對應 OpenAPI: ContactEntry
+ */
 export interface ContactEntry {
   name: string
+  owner: string
   module_type: ModuleType
+  instance_id?: string
   capabilities: string[]
   channels: string[]
   status: ConnectionStatus
   added_at: string
-  last_communicated_at?: string
-  message_count?: number
-  failure_count?: number
+  last_seen_at?: string
+  add_reason: string
+}
+
+/**
+ * 新增聯絡人請求
+ * 對應 OpenAPI: ContactAddRequest
+ */
+export interface ContactAddRequest {
+  owner: string
+  contact_name: string
+  reason: string
+  snapshot?: {
+    module_type?: ModuleType
+    instance_id?: string
+    capabilities?: string[]
+    channels?: string[]
+    status?: ConnectionStatus
+  }
+}
+
+/**
+ * 移除聯絡人請求
+ * 對應 OpenAPI: ContactRemoveRequest
+ */
+export interface ContactRemoveRequest {
+  owner: string
+  reason: string
+}
+
+/**
+ * 聯絡人清單回應
+ * 對應 OpenAPI: ContactListResponse
+ */
+export interface ContactListResponse {
+  ok: boolean
+  contacts: ContactEntry[]
+  total: number
+  by_owner: Record<string, number>
+}
+
+/**
+ * 單一模組聯絡人清單回應
+ * 對應 OpenAPI: ModuleContactListResponse
+ */
+export interface ModuleContactListResponse {
+  ok: boolean
+  owner: string
+  contacts: ContactEntry[]
+  total: number
+  snapshot_version: number
+}
+
+/**
+ * contact_added SSE 事件
+ */
+export interface ContactAddedEvent {
+  owner: string
+  contact_name: string
+  reason: string
+  contact: ContactEntry
+  timestamp: string
+}
+
+/**
+ * contact_removed SSE 事件
+ */
+export interface ContactRemovedEvent {
+  owner: string
+  contact_name: string
+  reason: string
+  timestamp: string
 }
 
 export interface TaskState {
@@ -111,6 +186,10 @@ export type HandshakeEventType =
   | 'connection.lost'
   | 'connection.restored'
 
+/**
+ * 通訊統計（後端尚未提供）
+ * @deprecated 後端尚未實作此端點
+ */
 export interface CommunicationStats {
   source: string
   target: string
@@ -120,6 +199,10 @@ export interface CommunicationStats {
   last_message_at?: string
 }
 
+/**
+ * 分析報告（後端尚未提供）
+ * @deprecated 後端尚未實作此端點
+ */
 export interface AnalysisReport {
   id: string
   generated_at: string
@@ -129,6 +212,10 @@ export interface AnalysisReport {
   status: 'sufficient' | 'insufficient'
 }
 
+/**
+ * 參數建議（後端尚未提供）
+ * @deprecated 後端尚未實作此端點
+ */
 export interface ParamRecommendation {
   param_name: string
   current_value: number

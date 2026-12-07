@@ -118,40 +118,103 @@ export async function getModule(name: string): Promise<{
   return handshakeFetch(`/api/modules/${encodeURIComponent(name)}`)
 }
 
-// ===== 小清單（假設的介面，尚未定案）=====
+// ===== 小清單（Local Registry）=====
+// 對應 AI-System PR #2 實際端點
 
-export async function listContacts(moduleName: string): Promise<{
+/**
+ * 查詢所有模組的小清單
+ * GET /api/contacts
+ */
+export async function getAllContacts(params?: {
+  owner?: string
+  status?: ConnectionStatus
+}): Promise<{
+  ok: boolean
   contacts: ContactEntry[]
-  version: number
+  total: number
+  by_owner: Record<string, number>
 }> {
-  return handshakeFetch(`/api/modules/${encodeURIComponent(moduleName)}/contacts`)
+  const searchParams = new URLSearchParams()
+  if (params?.owner) searchParams.set('owner', params.owner)
+  if (params?.status) searchParams.set('status', params.status)
+  const query = searchParams.toString()
+  return handshakeFetch(`/api/contacts${query ? `?${query}` : ''}`)
 }
 
-export async function addContact(moduleName: string, targetName: string): Promise<{
+/**
+ * 查詢單一模組的小清單
+ * GET /api/modules/{name}/contacts
+ */
+export async function listContacts(moduleName: string, status?: ConnectionStatus): Promise<{
+  ok: boolean
+  owner: string
+  contacts: ContactEntry[]
+  total: number
+  snapshot_version: number
+}> {
+  const searchParams = new URLSearchParams()
+  if (status) searchParams.set('status', status)
+  const query = searchParams.toString()
+  return handshakeFetch(`/api/modules/${encodeURIComponent(moduleName)}/contacts${query ? `?${query}` : ''}`)
+}
+
+/**
+ * 模組上報新增聯絡人
+ * POST /api/contacts
+ */
+export async function addContact(
+  owner: string,
+  contactName: string,
+  reason: string,
+  snapshot?: {
+    module_type?: ModuleType
+    instance_id?: string
+    capabilities?: string[]
+    channels?: string[]
+    status?: ConnectionStatus
+  }
+): Promise<{
   ok: boolean
   contact: ContactEntry
+  is_new: boolean
 }> {
-  return handshakeFetch(`/api/modules/${encodeURIComponent(moduleName)}/contacts`, {
+  return handshakeFetch('/api/contacts', {
     method: 'POST',
-    body: JSON.stringify({ target: targetName }),
+    body: JSON.stringify({
+      owner,
+      contact_name: contactName,
+      reason,
+      snapshot,
+    }),
   })
 }
 
-export async function removeContact(moduleName: string, targetName: string): Promise<{
-  ok: boolean
-}> {
-  return handshakeFetch(
-    `/api/modules/${encodeURIComponent(moduleName)}/contacts/${encodeURIComponent(targetName)}`,
-    { method: 'DELETE' }
-  )
+/**
+ * 模組上報移除聯絡人
+ * DELETE /api/contacts/{contact_name}
+ */
+export async function removeContact(
+  contactName: string,
+  owner: string,
+  reason: string
+): Promise<{ ok: boolean }> {
+  return handshakeFetch(`/api/contacts/${encodeURIComponent(contactName)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ owner, reason }),
+  })
 }
 
-// ===== 通訊統計（假設的介面）=====
+// ===== 通訊統計（後端尚未提供）=====
+// 注意：此端點在 AI-System PR #2 中尚未實作
 
+/**
+ * @deprecated 後端尚未提供此端點
+ * @returns 永遠回傳 null
+ */
 export async function getCommunicationStats(): Promise<{
   stats: CommunicationStats[]
-}> {
-  return handshakeFetch('/api/stats/communications')
+} | null> {
+  return null
 }
 
 // ===== 參數管理 =====
@@ -195,22 +258,26 @@ export async function getTask(ticketId: string): Promise<{
   return handshakeFetch(`/api/tasks/${encodeURIComponent(ticketId)}`)
 }
 
-// ===== 分析報告（假設的介面）=====
+// ===== 分析報告（後端尚未提供）=====
+// 注意：此端點在 AI-System PR #2 中尚未實作
 
+/**
+ * @deprecated 後端尚未提供此端點
+ * @returns 永遠回傳 null
+ */
 export async function getAnalysisReport(): Promise<AnalysisReport | null> {
-  try {
-    return await handshakeFetch('/api/analysis/latest')
-  } catch {
-    return null
-  }
+  return null
 }
 
+/**
+ * @deprecated 後端尚未提供分析報告端點
+ */
 export async function applyRecommendation(
-  reportId: string,
+  _reportId: string,
   paramName: string,
   value: number
 ): Promise<{ ok: boolean }> {
-  return setParam(paramName, value, 'admin', reportId)
+  return setParam(paramName, value, 'admin')
 }
 
 // ===== SSE 事件流 =====
