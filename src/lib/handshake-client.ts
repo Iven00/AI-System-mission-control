@@ -1,6 +1,8 @@
 /**
  * 交握模組 API 客戶端
- * 連接到 HANDSHAKE_SERVER_URL 設定的交握模組伺服器
+ * 
+ * 透過同源代理 /api/handshake/[...path] 連線到交握模組伺服器。
+ * 伺服器端環境變數 HANDSHAKE_SERVER_URL 設定實際的交握模組位址。
  */
 
 import type {
@@ -27,19 +29,20 @@ export class HandshakeApiError extends Error {
   }
 }
 
-function getHandshakeServerUrl(): string {
+function getProxyBaseUrl(): string {
   if (typeof window !== 'undefined') {
-    return process.env.NEXT_PUBLIC_HANDSHAKE_SERVER_URL || 'http://localhost:8080'
+    return ''
   }
-  return process.env.HANDSHAKE_SERVER_URL || process.env.NEXT_PUBLIC_HANDSHAKE_SERVER_URL || 'http://localhost:8080'
+  return ''
 }
 
 async function handshakeFetch<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const baseUrl = getHandshakeServerUrl()
-  const url = `${baseUrl}${path}`
+  const baseUrl = getProxyBaseUrl()
+  const proxyPath = path.startsWith('/api/') ? path.slice(4) : path
+  const url = `${baseUrl}/api/handshake${proxyPath}`
 
   const response = await fetch(url, {
     ...options,
@@ -47,6 +50,7 @@ async function handshakeFetch<T>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+    credentials: 'same-origin',
   })
 
   const data = await response.json().catch(() => ({}))
@@ -54,8 +58,8 @@ async function handshakeFetch<T>(
   if (!response.ok) {
     throw new HandshakeApiError(
       response.status,
-      data.error || 'UNKNOWN_ERROR',
-      data.message || `HTTP ${response.status}`
+      data.code || data.error || 'UNKNOWN_ERROR',
+      data.error || data.message || `HTTP ${response.status}`
     )
   }
 
@@ -287,8 +291,7 @@ export function createEventSource(
   onError?: (error: Error) => void,
   onConnectionChange?: (connected: boolean) => void
 ): () => void {
-  const baseUrl = getHandshakeServerUrl()
-  const url = `${baseUrl}/api/events`
+  const url = '/api/handshake/events'
 
   let eventSource: EventSource | null = null
   let reconnectAttempts = 0
@@ -296,7 +299,7 @@ export function createEventSource(
   const baseReconnectDelay = 1000
 
   function connect() {
-    eventSource = new EventSource(url)
+    eventSource = new EventSource(url, { withCredentials: true })
 
     eventSource.onopen = () => {
       reconnectAttempts = 0

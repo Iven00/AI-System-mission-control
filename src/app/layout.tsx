@@ -7,6 +7,7 @@ import { getLocale, getMessages } from 'next-intl/server'
 import { THEME_IDS } from '@/lib/themes'
 import { ThemeBackground } from '@/components/ui/theme-background'
 import { AuthExpiredListener } from '@/components/auth-expired-listener'
+import { PWARegister } from '@/components/pwa-register'
 import './globals.css'
 
 const inter = Inter({
@@ -49,37 +50,39 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: '#0a0a0f',
 }
 
 export const metadata: Metadata = {
-  title: 'Mission Control — AI Agent Orchestration Dashboard',
-  description: 'Open-source dashboard for AI agent orchestration. Manage agent fleets, dispatch tasks, track costs, and coordinate multi-agent workflows. Self-hosted, zero dependencies, SQLite-powered.',
+  title: '交握模組控制台',
+  description: 'AI 系統交握模組的視覺化控制面板。管理模組註冊、小清單、參數設定與即時事件。',
   metadataBase,
+  manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/icon.png', type: 'image/png', sizes: '256x256' },
+      { url: '/brand/mc-logo-256.png', type: 'image/png', sizes: '256x256' },
       { url: '/brand/mc-logo-128.png', type: 'image/png', sizes: '128x128' },
     ],
-    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
-    shortcut: ['/icon.png'],
+    apple: [{ url: '/brand/mc-logo-256.png', sizes: '256x256', type: 'image/png' }],
+    shortcut: ['/brand/mc-logo-128.png'],
   },
   openGraph: {
-    title: 'Mission Control — AI Agent Orchestration Dashboard',
-    description: 'Open-source dashboard for AI agent orchestration. Manage agent fleets, dispatch tasks, track costs, and coordinate multi-agent workflows.',
-    images: [{ url: '/brand/mc-logo-512.png', width: 512, height: 512, alt: 'Mission Control — open-source AI agent orchestration dashboard' }],
+    title: '交握模組控制台',
+    description: 'AI 系統交握模組的視覺化控制面板',
+    images: [{ url: '/brand/mc-logo-512.png', width: 512, height: 512, alt: '交握模組控制台' }],
     type: 'website',
-    siteName: 'Mission Control',
+    siteName: '交握模組控制台',
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'Mission Control — AI Agent Orchestration Dashboard',
-    description: 'Open-source dashboard for AI agent orchestration. Manage agent fleets, dispatch tasks, track costs, and coordinate multi-agent workflows.',
+    card: 'summary',
+    title: '交握模組控制台',
+    description: 'AI 系統交握模組的視覺化控制面板',
     images: ['/brand/mc-logo-512.png'],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Mission Control',
+    title: '交握模組',
   },
 }
 
@@ -119,6 +122,7 @@ export default async function RootLayout({
           >
             <ThemeBackground />
             <AuthExpiredListener />
+            <PWARegister />
             <div className="h-screen overflow-hidden bg-background text-foreground">
               {children}
             </div>
