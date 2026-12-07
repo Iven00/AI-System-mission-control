@@ -191,7 +191,7 @@ export function HandshakeOverviewTab() {
                 {event.type}
               </span>
               <span className="text-muted-foreground truncate">
-                {JSON.stringify(event.data).slice(0, 60)}...
+                {JSON.stringify(event.data).slice(0, 60)}…
               </span>
             </div>
           ))}
@@ -233,7 +233,7 @@ function StatCard({
       }`}
     >
       <div className="text-xs text-muted-foreground mb-1">{label}</div>
-      <div className="text-2xl font-bold text-foreground">{value}</div>
+      <div className="text-2xl font-bold text-foreground tabular-nums">{value}</div>
     </Wrapper>
   )
 }
