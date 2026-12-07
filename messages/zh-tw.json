@@ -79,6 +79,7 @@
   },
   "nav": {
     "overview": "概覽",
+    "handshake": "交握模組",
     "agents": "代理",
     "tasks": "任務",
     "chat": "聊天",

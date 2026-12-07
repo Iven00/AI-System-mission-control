@@ -112,7 +112,8 @@
     "collapseSidebar": "Свернуть боковую панель",
     "expandSidebar": "Развернуть боковую панель",
     "more": "Ещё",
-    "logout": "Выйти"
+    "logout": "Выйти",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Язык",

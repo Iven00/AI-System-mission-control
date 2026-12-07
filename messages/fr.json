@@ -112,7 +112,8 @@
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Développer la barre latérale",
     "more": "Plus",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Langue",

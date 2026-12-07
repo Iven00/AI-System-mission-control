@@ -112,7 +112,8 @@
     "collapseSidebar": "Seitenleiste einklappen",
     "expandSidebar": "Seitenleiste ausklappen",
     "more": "Mehr",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Sprache",

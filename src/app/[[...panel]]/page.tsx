@@ -66,6 +66,7 @@ const NodesPanel = dynamic(() => import('@/components/panels/nodes-panel').then(
 const ExecApprovalPanel = dynamic(() => import('@/components/panels/exec-approval-panel').then(mod => mod.ExecApprovalPanel), { loading: panelLoading })
 const SystemMonitorPanel = dynamic(() => import('@/components/panels/system-monitor-panel').then(mod => mod.SystemMonitorPanel), { loading: panelLoading })
 const ChatPagePanel = dynamic(() => import('@/components/panels/chat-page-panel').then(mod => mod.ChatPagePanel), { loading: panelLoading })
+const HandshakePanel = dynamic(() => import('@/components/panels/handshake-panel').then(mod => mod.HandshakePanel), { loading: panelLoading })
 
 interface GatewaySummary {
   id: number
@@ -523,7 +524,7 @@ export default function Home() {
 }
 
 const ESSENTIAL_PANELS = new Set([
-  'overview', 'agents', 'tasks', 'chat', 'activity', 'logs', 'settings',
+  'overview', 'handshake', 'logs', 'settings',
 ])
 
 function ContentRouter({ tab }: { tab: string }) {
@@ -566,16 +567,8 @@ function ContentRouter({ tab }: { tab: string }) {
 
   switch (tab) {
     case 'overview':
-      return (
-        <>
-          <Dashboard />
-          {!isLocal && (
-            <div className="mt-4 mx-4 mb-4 rounded-lg border border-border bg-card overflow-hidden">
-              <AgentCommsPanel />
-            </div>
-          )}
-        </>
-      )
+    case 'handshake':
+      return <HandshakePanel />
     case 'tasks':
       return <TaskBoardPanel />
     case 'agents':

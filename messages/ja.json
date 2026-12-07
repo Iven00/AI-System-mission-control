@@ -112,7 +112,8 @@
     "collapseSidebar": "サイドバーを折りたたむ",
     "expandSidebar": "サイドバーを展開",
     "more": "その他",
-    "logout": "ログアウト"
+    "logout": "ログアウト",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "言語",

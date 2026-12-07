@@ -1,0 +1,349 @@
+'use client'
+
+import { useState, useMemo } from 'react'
+import { useHandshakeStore } from '@/store/handshake-store'
+import { Button } from '@/components/ui/button'
+import type { ConnectionStatus, ModuleType, ModuleEntry } from '@/lib/handshake-types'
+import { ModuleDetailModal } from './module-detail-modal'
+
+const statusColors: Record<ConnectionStatus, string> = {
+  ONLINE: 'bg-green-500',
+  SUSPECT: 'bg-yellow-500',
+  OFFLINE: 'bg-gray-500',
+  STOPPED: 'bg-red-500',
+}
+
+const statusBadgeStyles: Record<ConnectionStatus, string> = {
+  ONLINE: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  SUSPECT: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  OFFLINE: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+  STOPPED: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+}
+
+const statusLabels: Record<ConnectionStatus, string> = {
+  ONLINE: '上線',
+  SUSPECT: '可疑',
+  OFFLINE: '離線',
+  STOPPED: '停止',
+}
+
+const typeLabels: Record<ModuleType, string> = {
+  grok_bot: 'Grok Bot',
+  cursor: 'Cursor',
+  work_expansion: '工作展開',
+  dispatch: '派工',
+}
+
+export function HandshakeModulesTab() {
+  const { modules, selectedModule, setSelectedModule, registryVersion } =
+    useHandshakeStore()
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<ConnectionStatus | 'all'>('all')
+  const [typeFilter, setTypeFilter] = useState<ModuleType | 'all'>('all')
+  const [sortBy, setSortBy] = useState<'name' | 'status' | 'type' | 'last_heartbeat'>('name')
+  const [sortAsc, setSortAsc] = useState(true)
+
+  const filteredModules = useMemo(() => {
+    let result = [...modules]
+
+    // 搜尋過濾
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        (m) =>
+          m.name.toLowerCase().includes(q) ||
+          m.capabilities.some((c) => c.toLowerCase().includes(q))
+      )
+    }
+
+    // 狀態過濾
+    if (statusFilter !== 'all') {
+      result = result.filter((m) => m.status === statusFilter)
+    }
+
+    // 類型過濾
+    if (typeFilter !== 'all') {
+      result = result.filter((m) => m.module_type === typeFilter)
+    }
+
+    // 排序
+    result.sort((a, b) => {
+      let cmp = 0
+      switch (sortBy) {
+        case 'name':
+          cmp = a.name.localeCompare(b.name)
+          break
+        case 'status':
+          cmp = a.status.localeCompare(b.status)
+          break
+        case 'type':
+          cmp = a.module_type.localeCompare(b.module_type)
+          break
+        case 'last_heartbeat':
+          cmp =
+            new Date(b.last_heartbeat_at).getTime() -
+            new Date(a.last_heartbeat_at).getTime()
+          break
+      }
+      return sortAsc ? cmp : -cmp
+    })
+
+    return result
+  }, [modules, search, statusFilter, typeFilter, sortBy, sortAsc])
+
+  const handleSort = (col: typeof sortBy) => {
+    if (sortBy === col) {
+      setSortAsc(!sortAsc)
+    } else {
+      setSortBy(col)
+      setSortAsc(true)
+    }
+  }
+
+  const formatTime = (iso: string) => {
+    const date = new Date(iso)
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    const diffMin = Math.floor(diffMs / 60000)
+    const diffHour = Math.floor(diffMs / 3600000)
+    const diffDay = Math.floor(diffMs / 86400000)
+
+    if (diffMin < 1) return '剛剛'
+    if (diffMin < 60) return `${diffMin} 分鐘前`
+    if (diffHour < 24) return `${diffHour} 小時前`
+    if (diffDay < 7) return `${diffDay} 天前`
+    return date.toLocaleDateString()
+  }
+
+  const selectedModuleData = modules.find((m) => m.name === selectedModule)
+
+  return (
+    <div className="p-4 h-full flex flex-col">
+      {/* 工具列 */}
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        {/* 搜尋 */}
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="搜尋名稱或能力..."
+          className="px-3 py-1.5 bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none w-64"
+        />
+
+        {/* 狀態過濾 */}
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as ConnectionStatus | 'all')
+          }
+          className="px-3 py-1.5 bg-surface-1 border border-border rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none"
+        >
+          <option value="all">所有狀態</option>
+          <option value="ONLINE">上線</option>
+          <option value="SUSPECT">可疑</option>
+          <option value="OFFLINE">離線</option>
+          <option value="STOPPED">停止</option>
+        </select>
+
+        {/* 類型過濾 */}
+        <select
+          value={typeFilter}
+          onChange={(e) =>
+            setTypeFilter(e.target.value as ModuleType | 'all')
+          }
+          className="px-3 py-1.5 bg-surface-1 border border-border rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none"
+        >
+          <option value="all">所有類型</option>
+          <option value="grok_bot">Grok Bot</option>
+          <option value="cursor">Cursor</option>
+          <option value="work_expansion">工作展開</option>
+          <option value="dispatch">派工</option>
+        </select>
+
+        <div className="flex-1" />
+
+        <span className="text-xs text-muted-foreground">
+          共 {filteredModules.length} / {modules.length} 個模組 · 版本 {registryVersion}
+        </span>
+      </div>
+
+      {/* 表格 */}
+      <div className="flex-1 overflow-auto border border-border rounded-lg bg-card">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-1 sticky top-0">
+            <tr>
+              <SortableHeader
+                label="名稱"
+                field="name"
+                current={sortBy}
+                asc={sortAsc}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="類型"
+                field="type"
+                current={sortBy}
+                asc={sortAsc}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="狀態"
+                field="status"
+                current={sortBy}
+                asc={sortAsc}
+                onSort={handleSort}
+              />
+              <th className="px-4 py-2 text-left font-medium text-muted-foreground">
+                能力
+              </th>
+              <th className="px-4 py-2 text-left font-medium text-muted-foreground">
+                通道
+              </th>
+              <SortableHeader
+                label="最後心跳"
+                field="last_heartbeat"
+                current={sortBy}
+                asc={sortAsc}
+                onSort={handleSort}
+              />
+              <th className="px-4 py-2 text-left font-medium text-muted-foreground">
+                操作
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredModules.map((module) => (
+              <tr
+                key={module.name}
+                className="border-t border-border hover:bg-surface-1/50 transition-colors"
+              >
+                <td className="px-4 py-2">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        statusColors[module.status]
+                      }`}
+                    />
+                    <span className="font-medium text-foreground">
+                      {module.name}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-4 py-2">
+                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs">
+                    {typeLabels[module.module_type]}
+                  </span>
+                </td>
+                <td className="px-4 py-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs ${
+                      statusBadgeStyles[module.status]
+                    }`}
+                  >
+                    {statusLabels[module.status]}
+                  </span>
+                </td>
+                <td className="px-4 py-2">
+                  <div className="flex flex-wrap gap-1 max-w-[200px]">
+                    {module.capabilities.slice(0, 3).map((cap) => (
+                      <span
+                        key={cap}
+                        className="px-1.5 py-0.5 rounded bg-surface-2 text-muted-foreground text-xs"
+                      >
+                        {cap}
+                      </span>
+                    ))}
+                    {module.capabilities.length > 3 && (
+                      <span className="text-xs text-muted-foreground/60">
+                        +{module.capabilities.length - 3}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-2">
+                  <div className="flex flex-wrap gap-1 max-w-[150px]">
+                    {module.channels.slice(0, 2).map((ch) => (
+                      <span
+                        key={ch}
+                        className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-xs"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                    {module.channels.length > 2 && (
+                      <span className="text-xs text-muted-foreground/60">
+                        +{module.channels.length - 2}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-2 text-muted-foreground">
+                  {formatTime(module.last_heartbeat_at)}
+                </td>
+                <td className="px-4 py-2">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setSelectedModule(module.name)}
+                  >
+                    詳細
+                  </Button>
+                </td>
+              </tr>
+            ))}
+            {filteredModules.length === 0 && (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="px-4 py-8 text-center text-muted-foreground/60"
+                >
+                  {search || statusFilter !== 'all' || typeFilter !== 'all'
+                    ? '沒有符合條件的模組'
+                    : '目前沒有已註冊的模組'}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 模組詳細 Modal */}
+      {selectedModuleData && (
+        <ModuleDetailModal
+          module={selectedModuleData}
+          onClose={() => setSelectedModule(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function SortableHeader({
+  label,
+  field,
+  current,
+  asc,
+  onSort,
+}: {
+  label: string
+  field: string
+  current: string
+  asc: boolean
+  onSort: (field: any) => void
+}) {
+  const isActive = current === field
+  return (
+    <th
+      className="px-4 py-2 text-left font-medium text-muted-foreground cursor-pointer hover:text-foreground select-none"
+      onClick={() => onSort(field)}
+    >
+      <div className="flex items-center gap-1">
+        {label}
+        {isActive && (
+          <span className="text-primary">{asc ? '↑' : '↓'}</span>
+        )}
+      </div>
+    </th>
+  )
+}

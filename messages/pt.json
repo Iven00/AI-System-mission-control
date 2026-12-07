@@ -112,7 +112,8 @@
     "collapseSidebar": "Recolher barra lateral",
     "expandSidebar": "Expandir barra lateral",
     "more": "Mais",
-    "logout": "Sair"
+    "logout": "Sair",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Idioma",
