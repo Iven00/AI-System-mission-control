@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState, useRef } from 'react'
 import { useHandshakeStore } from '@/store/handshake-store'
 import {
   listModules,
@@ -9,6 +9,7 @@ import {
   getStatus,
   getCommunicationStats,
   getAnalysisReport,
+  healthCheck,
   createEventSource,
   HandshakeApiError,
 } from '@/lib/handshake-client'
@@ -29,6 +30,8 @@ const TABS = [
   { id: 'params', label: '參數設定', icon: 'P' },
   { id: 'logs', label: '事件紀錄', icon: 'L' },
 ] as const
+
+type ConnectionState = 'checking' | 'connected' | 'disconnected' | 'error'
 
 export function HandshakePanel() {
   const {
@@ -55,15 +58,72 @@ export function HandshakePanel() {
 
   const [loading, setLoading] = useState(true)
   const [autoRefresh, setAutoRefresh] = useState(true)
+  const [connectionState, setConnectionState] = useState<ConnectionState>('checking')
+  const healthCheckRef = useRef<NodeJS.Timeout | null>(null)
+
+  // 透過代理檢查交握模組健康狀態
+  const checkHealth = useCallback(async (): Promise<boolean> => {
+    try {
+      const result = await healthCheck()
+      return result.ok === true
+    } catch (err) {
+      // 任何錯誤都表示無法連線
+      if (err instanceof HandshakeApiError) {
+        // 502/504 表示上游不可用
+        if (err.status === 502 || err.status === 504) {
+          return false
+        }
+        // 401/403 表示認證問題，不是連線問題
+        if (err.status === 401 || err.status === 403) {
+          throw err
+        }
+      }
+      return false
+    }
+  }, [])
 
   const fetchData = useCallback(async () => {
+    // 先檢查健康狀態
+    let isHealthy = false
+    try {
+      isHealthy = await checkHealth()
+    } catch (err) {
+      // 認證錯誤 - 不是連線問題
+      if (err instanceof HandshakeApiError && (err.status === 401 || err.status === 403)) {
+        setConnected(false, err.message)
+        setConnectionState('error')
+        setLoading(false)
+        return
+      }
+    }
+
+    if (!isHealthy) {
+      setConnected(false, '無法連線到交握模組')
+      setConnectionState('disconnected')
+      setLoading(false)
+      return
+    }
+
+    // 健康檢查通過，載入資料
     try {
       const [modulesRes, namesRes, paramsRes, statusRes, statsRes, analysisRes] =
         await Promise.all([
-          listModules().catch(() => ({ entries: [], registry_version: 0 })),
-          listNames().catch(() => ({ names: [] })),
-          getParams().catch(() => ({ params: {}, version: 0 })),
-          getStatus().catch(() => null),
+          listModules().catch((err) => {
+            console.warn('listModules failed:', err)
+            return { entries: [], registry_version: 0 }
+          }),
+          listNames().catch((err) => {
+            console.warn('listNames failed:', err)
+            return { names: [] }
+          }),
+          getParams().catch((err) => {
+            console.warn('getParams failed:', err)
+            return { params: {}, version: 0 }
+          }),
+          getStatus().catch((err) => {
+            console.warn('getStatus failed:', err)
+            return null
+          }),
           getCommunicationStats(),
           getAnalysisReport(),
         ])
@@ -74,17 +134,21 @@ export function HandshakePanel() {
       if (statusRes) setSystemStatus(statusRes)
       if (statsRes) setCommunicationStats(statsRes.stats)
       setAnalysisReport(analysisRes)
+      
       setConnected(true)
+      setConnectionState('connected')
     } catch (err) {
       const message =
         err instanceof HandshakeApiError
           ? err.message
-          : '無法連線到交握模組'
+          : '載入資料失敗'
       setConnected(false, message)
+      setConnectionState('error')
     } finally {
       setLoading(false)
     }
   }, [
+    checkHealth,
     setModules,
     setNames,
     setParams,
@@ -94,6 +158,33 @@ export function HandshakePanel() {
     setConnected,
   ])
 
+  // 定期健康檢查
+  useEffect(() => {
+    const runHealthCheck = async () => {
+      try {
+        const isHealthy = await checkHealth()
+        if (!isHealthy && connected) {
+          setConnected(false, '交握模組連線中斷')
+          setConnectionState('disconnected')
+        } else if (isHealthy && !connected) {
+          // 恢復連線，重新載入資料
+          fetchData()
+        }
+      } catch {
+        // 忽略健康檢查錯誤
+      }
+    }
+
+    // 每 5 秒檢查一次健康狀態
+    healthCheckRef.current = setInterval(runHealthCheck, 5000)
+    
+    return () => {
+      if (healthCheckRef.current) {
+        clearInterval(healthCheckRef.current)
+      }
+    }
+  }, [checkHealth, connected, setConnected, fetchData])
+
   // 初始載入
   useEffect(() => {
     fetchData()
@@ -101,10 +192,10 @@ export function HandshakePanel() {
 
   // 自動重新整理
   useEffect(() => {
-    if (!autoRefresh) return
+    if (!autoRefresh || !connected) return
     const interval = setInterval(fetchData, 10000)
     return () => clearInterval(interval)
-  }, [autoRefresh, fetchData])
+  }, [autoRefresh, connected, fetchData])
 
   // SSE 事件訂閱
   useEffect(() => {
@@ -162,10 +253,12 @@ export function HandshakePanel() {
       (error) => {
         console.error('SSE error:', error)
         setConnected(false, '事件串流已中斷')
+        setConnectionState('disconnected')
       },
-      (connected) => {
-        if (connected) {
+      (isConnected) => {
+        if (isConnected) {
           setConnected(true)
+          setConnectionState('connected')
           fetchData()
         }
       }
@@ -186,8 +279,16 @@ export function HandshakePanel() {
   ])
 
   if (loading) {
-    return <Loader variant="panel" label="載入交握模組..." />
+    return <Loader variant="panel" label="載入交握模組…" />
   }
+
+  // 連線狀態指示器
+  const statusIndicator = {
+    checking: { color: 'bg-yellow-500', text: '檢查中', pulse: true },
+    connected: { color: 'bg-green-500', text: '已連線', pulse: false },
+    disconnected: { color: 'bg-red-500', text: '未連線', pulse: false },
+    error: { color: 'bg-orange-500', text: '錯誤', pulse: false },
+  }[connectionState]
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -199,13 +300,13 @@ export function HandshakePanel() {
           {/* 連線狀態 */}
           <div className="flex items-center gap-1.5 shrink-0">
             <div
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                connected ? 'bg-green-500' : 'bg-red-500'
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusIndicator.color} ${
+                statusIndicator.pulse ? 'animate-pulse' : ''
               }`}
               aria-hidden="true"
             />
             <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
-              {connected ? '已連線' : '未連線'}
+              {statusIndicator.text}
             </span>
           </div>
         </div>
@@ -217,6 +318,7 @@ export function HandshakePanel() {
             size="sm"
             className="min-h-[44px] sm:min-h-0 touch-action-manipulation"
             aria-pressed={autoRefresh}
+            disabled={!connected}
           >
             {autoRefresh ? '自動更新' : '手動'}
           </Button>
@@ -232,16 +334,26 @@ export function HandshakePanel() {
       </header>
 
       {/* 斷線警告 */}
-      {!connected && (
+      {connectionState === 'disconnected' && (
         <div
           className="bg-red-500/10 border-b border-red-500/20 text-red-400 px-3 sm:px-4 py-2 text-xs sm:text-sm"
           role="alert"
         >
-          <span className="font-medium">連線中斷</span>
-          {connectionError && <span className="hidden sm:inline"> — {connectionError}</span>}
-          <span className="ml-2 text-red-300/70 hidden sm:inline">
-            以下資料可能已過期
+          <span className="font-medium">交握模組無法連線</span>
+          <span className="ml-2 text-red-300/70">
+            請確認交握模組服務正在運行
           </span>
+        </div>
+      )}
+
+      {/* 錯誤警告 */}
+      {connectionState === 'error' && connectionError && (
+        <div
+          className="bg-orange-500/10 border-b border-orange-500/20 text-orange-400 px-3 sm:px-4 py-2 text-xs sm:text-sm"
+          role="alert"
+        >
+          <span className="font-medium">錯誤</span>
+          <span className="ml-2 text-orange-300/70">{connectionError}</span>
         </div>
       )}
 
