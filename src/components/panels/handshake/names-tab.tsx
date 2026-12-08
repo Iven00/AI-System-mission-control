@@ -56,42 +56,50 @@ export function HandshakeNamesTab() {
     }
   }
 
-  // 檢查名稱是否有對應的已註冊模組
   const getRegisteredModule = (name: string) =>
     modules.find((m) => m.name === name)
 
   return (
-    <div className="p-4 h-full flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+    <div className="flex h-full flex-col p-4 md:p-6">
+      {/* 標題區 */}
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-foreground">名稱管理</h3>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-lg font-semibold text-foreground">名稱管理</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             預先建立名稱並綁定憑證，模組才能註冊
           </p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)}>建立名稱</Button>
-      </div>
+        <Button
+          onClick={() => setShowCreateModal(true)}
+          className="w-full sm:w-auto"
+        >
+          建立名稱
+        </Button>
+      </header>
 
-      {/* Error */}
+      {/* 錯誤提示 */}
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center justify-between">
+        <div
+          role="alert"
+          className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
           <span>{error}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <button
+            type="button"
             onClick={() => setError(null)}
+            className="shrink-0 rounded p-1 hover:bg-destructive/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+            aria-label="關閉錯誤訊息"
           >
-            ×
-          </Button>
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
       )}
 
-      {/* Names List */}
+      {/* 名稱列表 */}
       <div className="flex-1 overflow-auto">
         {names.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground/60">
-            <div className="mb-2">尚未建立任何名稱</div>
+          <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-border/50 bg-surface-0/30 p-8 text-center">
+            <p className="mb-4 text-sm text-muted-foreground">尚未建立任何名稱</p>
             <Button
               variant="outline"
               size="sm"
@@ -101,39 +109,39 @@ export function HandshakeNamesTab() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {names.map((entry) => {
               const registeredModule = getRegisteredModule(entry.name)
               const isRevoked = entry.revoked === true
 
               return (
-                <div
+                <article
                   key={entry.name}
-                  className={`bg-card border rounded-lg p-4 ${
+                  className={`rounded-xl border p-4 transition-colors ${
                     isRevoked
-                      ? 'border-red-500/30 bg-red-500/5'
-                      : 'border-border'
+                      ? 'border-destructive/30 bg-destructive/5'
+                      : 'border-border/50 bg-surface-0/50'
                   }`}
                 >
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h4 className="font-semibold text-foreground">
+                  {/* 標題 */}
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-semibold text-foreground">
                         {entry.name}
-                      </h4>
+                      </h3>
                       <span className="text-xs text-muted-foreground">
                         {typeLabels[entry.module_type]}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 gap-1">
                       {isRevoked && (
-                        <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 text-xs">
+                        <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-xs text-destructive">
                           已撤銷
                         </span>
                       )}
                       {registeredModule && !isRevoked && (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs ${
+                          className={`rounded-full px-2 py-0.5 text-xs ${
                             registeredModule.status === 'ONLINE'
                               ? 'bg-emerald-500/15 text-emerald-400'
                               : registeredModule.status === 'SUSPECT'
@@ -147,22 +155,22 @@ export function HandshakeNamesTab() {
                     </div>
                   </div>
 
-                  {/* Info */}
-                  <div className="space-y-1 text-sm mb-3">
+                  {/* 資訊 */}
+                  <dl className="mb-4 space-y-1.5 text-sm">
                     <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground">憑證:</span>
-                      <span className="font-mono text-xs text-foreground truncate max-w-[150px]">
-                        {entry.credential.slice(0, 8)}...
-                      </span>
+                      <dt className="text-muted-foreground">憑證:</dt>
+                      <dd className="max-w-[150px] truncate font-mono text-xs text-foreground">
+                        {entry.credential.slice(0, 8)}…
+                      </dd>
                     </div>
                     {entry.allowed_channels.length > 0 && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">通道:</span>
-                        <div className="flex gap-1">
+                      <div className="flex items-start gap-2">
+                        <dt className="shrink-0 text-muted-foreground">通道:</dt>
+                        <dd className="flex flex-wrap gap-1">
                           {entry.allowed_channels.slice(0, 2).map((ch) => (
                             <span
                               key={ch}
-                              className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-xs"
+                              className="rounded bg-info/10 px-1.5 py-0.5 text-xs text-info"
                             >
                               {ch}
                             </span>
@@ -172,22 +180,27 @@ export function HandshakeNamesTab() {
                               +{entry.allowed_channels.length - 2}
                             </span>
                           )}
-                        </div>
+                        </dd>
                       </div>
                     )}
                     <div className="text-xs text-muted-foreground/70">
-                      建立於 {new Date(entry.created_at).toLocaleDateString()}
+                      建立於{' '}
+                      {new Intl.DateTimeFormat(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      }).format(new Date(entry.created_at))}
                       {entry.created_by && ` · ${entry.created_by}`}
                     </div>
-                  </div>
+                  </dl>
 
-                  {/* Actions */}
+                  {/* 操作按鈕 */}
                   <div className="flex gap-2">
                     {!isRevoked && (
                       <Button
                         variant="ghost"
-                        size="xs"
-                        className="text-yellow-400 hover:text-yellow-300 hover:bg-yellow-500/10"
+                        size="sm"
+                        className="text-warning hover:bg-warning/10 hover:text-warning"
                         onClick={() => setConfirmRevoke(entry.name)}
                       >
                         撤銷憑證
@@ -195,21 +208,21 @@ export function HandshakeNamesTab() {
                     )}
                     <Button
                       variant="ghost"
-                      size="xs"
-                      className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => setConfirmDelete(entry.name)}
                     >
                       刪除
                     </Button>
                   </div>
-                </div>
+                </article>
               )
             })}
           </div>
         )}
       </div>
 
-      {/* Create Modal */}
+      {/* 建立 Modal */}
       {showCreateModal && (
         <CreateNameModal
           onClose={() => setShowCreateModal(false)}
@@ -220,26 +233,26 @@ export function HandshakeNamesTab() {
         />
       )}
 
-      {/* Confirm Delete Modal */}
+      {/* 確認刪除 Modal */}
       {confirmDelete && (
         <ConfirmModal
           title="確認刪除"
           message={`確定要刪除名稱「${confirmDelete}」嗎？此操作無法復原。`}
           confirmLabel="刪除"
-          confirmVariant="danger"
+          variant="destructive"
           busy={busy}
           onConfirm={() => handleDelete(confirmDelete)}
           onCancel={() => setConfirmDelete(null)}
         />
       )}
 
-      {/* Confirm Revoke Modal */}
+      {/* 確認撤銷 Modal */}
       {confirmRevoke && (
         <ConfirmModal
           title="確認撤銷憑證"
           message={`確定要撤銷「${confirmRevoke}」的憑證嗎？撤銷後該模組將無法註冊。`}
           confirmLabel="撤銷"
-          confirmVariant="warning"
+          variant="warning"
           busy={busy}
           onConfirm={() => handleRevoke(confirmRevoke)}
           onCancel={() => setConfirmRevoke(null)}
@@ -266,7 +279,9 @@ function CreateNameModal({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
     if (!form.name.trim() || !form.credential.trim()) {
       setError('名稱和憑證為必填')
       return
@@ -304,10 +319,8 @@ function CreateNameModal({
     }
   }
 
-  // 產生隨機憑證
   const generateCredential = () => {
-    const chars =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
     let result = ''
     for (let i = 0; i < 32; i++) {
       result += chars.charAt(Math.floor(Math.random() * chars.length))
@@ -317,133 +330,129 @@ function CreateNameModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-lg shadow-2xl max-w-md w-full"
+        className="w-full max-w-md rounded-xl border border-border bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <h2 className="text-lg font-semibold text-foreground">建立名稱</h2>
-          <Button variant="ghost" size="icon-sm" onClick={onClose}>
-            ×
-          </Button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 text-muted-foreground hover:bg-surface-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="關閉"
+          >
+            <span aria-hidden="true" className="text-xl">×</span>
+          </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-5">
           {error && (
-            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+            >
               {error}
             </div>
           )}
 
-          <div>
-            <label htmlFor="create-name" className="block text-sm font-medium text-foreground mb-1">
-              名稱 *
-            </label>
-            <input
-              id="create-name"
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="例如: grok-bot-1"
-              autoComplete="off"
-              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="create-credential" className="block text-sm font-medium text-foreground mb-1">
-              憑證 *
-            </label>
-            <div className="flex gap-2">
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="create-name" className="mb-1.5 block text-sm font-medium text-foreground">
+                名稱 <span className="text-destructive">*</span>
+              </label>
               <input
-                id="create-credential"
+                id="create-name"
                 type="text"
-                value={form.credential}
-                onChange={(e) =>
-                  setForm({ ...form, credential: e.target.value })
-                }
-                placeholder="輸入或產生憑證…"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="例如: grok-bot-1…"
                 autoComplete="off"
-                spellCheck={false}
-                className="flex-1 px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground font-mono placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
+                className="h-10 w-full rounded-lg border border-border/50 bg-surface-0 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={generateCredential}
-                className="min-h-[44px] touch-action-manipulation"
+            </div>
+
+            <div>
+              <label htmlFor="create-credential" className="mb-1.5 block text-sm font-medium text-foreground">
+                憑證 <span className="text-destructive">*</span>
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="create-credential"
+                  type="text"
+                  value={form.credential}
+                  onChange={(e) => setForm({ ...form, credential: e.target.value })}
+                  placeholder="輸入或產生憑證…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-10 flex-1 rounded-lg border border-border/50 bg-surface-0 px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
+                />
+                <Button type="button" variant="outline" onClick={generateCredential}>
+                  產生
+                </Button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="create-module-type" className="mb-1.5 block text-sm font-medium text-foreground">
+                模組類型
+              </label>
+              <select
+                id="create-module-type"
+                value={form.module_type}
+                onChange={(e) => setForm({ ...form, module_type: e.target.value as ModuleType })}
+                className="h-10 w-full cursor-pointer rounded-lg border border-border/50 bg-surface-0 px-3 text-sm text-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
               >
-                產生
-              </Button>
+                <option value="grok_bot">Grok Bot</option>
+                <option value="cursor">Cursor</option>
+                <option value="work_expansion">工作展開</option>
+                <option value="dispatch">派工</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="create-channels" className="mb-1.5 block text-sm font-medium text-foreground">
+                允許通道 <span className="text-muted-foreground font-normal">(逗號分隔)</span>
+              </label>
+              <input
+                id="create-channels"
+                type="text"
+                value={form.allowed_channels}
+                onChange={(e) => setForm({ ...form, allowed_channels: e.target.value })}
+                placeholder="例如: slack, github…"
+                autoComplete="off"
+                className="h-10 w-full rounded-lg border border-border/50 bg-surface-0 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="create-by" className="mb-1.5 block text-sm font-medium text-foreground">
+                建立者 <span className="text-muted-foreground font-normal">(選填)</span>
+              </label>
+              <input
+                id="create-by"
+                type="text"
+                value={form.created_by}
+                onChange={(e) => setForm({ ...form, created_by: e.target.value })}
+                placeholder="選填…"
+                autoComplete="off"
+                className="h-10 w-full rounded-lg border border-border/50 bg-surface-0 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
+              />
             </div>
           </div>
 
-          <div>
-            <label htmlFor="create-module-type" className="block text-sm font-medium text-foreground mb-1">
-              模組類型
-            </label>
-            <select
-              id="create-module-type"
-              value={form.module_type}
-              onChange={(e) =>
-                setForm({ ...form, module_type: e.target.value as ModuleType })
-              }
-              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer touch-action-manipulation"
-            >
-              <option value="grok_bot">Grok Bot</option>
-              <option value="cursor">Cursor</option>
-              <option value="work_expansion">工作展開</option>
-              <option value="dispatch">派工</option>
-            </select>
+          <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              取消
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? '建立中…' : '建立'}
+            </Button>
           </div>
-
-          <div>
-            <label htmlFor="create-channels" className="block text-sm font-medium text-foreground mb-1">
-              允許通道（逗號分隔）
-            </label>
-            <input
-              id="create-channels"
-              type="text"
-              value={form.allowed_channels}
-              onChange={(e) =>
-                setForm({ ...form, allowed_channels: e.target.value })
-              }
-              placeholder="例如: slack, github"
-              autoComplete="off"
-              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="create-by" className="block text-sm font-medium text-foreground mb-1">
-              建立者
-            </label>
-            <input
-              id="create-by"
-              type="text"
-              value={form.created_by}
-              onChange={(e) =>
-                setForm({ ...form, created_by: e.target.value })
-              }
-              placeholder="選填"
-              autoComplete="off"
-              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
-            />
-          </div>
-        </div>
-
-        <div className="px-5 py-4 border-t border-border flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit} disabled={busy}>
-            {busy ? '建立中...' : '建立'}
-          </Button>
-        </div>
+        </form>
       </div>
     </div>
   )
@@ -453,7 +462,7 @@ function ConfirmModal({
   title,
   message,
   confirmLabel,
-  confirmVariant,
+  variant,
   busy,
   onConfirm,
   onCancel,
@@ -461,27 +470,34 @@ function ConfirmModal({
   title: string
   message: string
   confirmLabel: string
-  confirmVariant: 'danger' | 'warning'
+  variant: 'destructive' | 'warning'
   busy: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onCancel}
     >
       <div
-        className="bg-card border border-border rounded-lg shadow-2xl max-w-sm w-full"
+        className="w-full max-w-sm rounded-xl border border-border bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        role="alertdialog"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-message"
       >
-        <div className="px-5 py-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <div className="border-b border-border px-5 py-4">
+          <h2 id="confirm-title" className="text-lg font-semibold text-foreground">
+            {title}
+          </h2>
         </div>
         <div className="p-5">
-          <p className="text-sm text-muted-foreground">{message}</p>
+          <p id="confirm-message" className="text-sm text-muted-foreground">
+            {message}
+          </p>
         </div>
-        <div className="px-5 py-4 border-t border-border flex justify-end gap-2">
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
             取消
           </Button>
@@ -489,12 +505,12 @@ function ConfirmModal({
             onClick={onConfirm}
             disabled={busy}
             className={
-              confirmVariant === 'danger'
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-yellow-600 hover:bg-yellow-700'
+              variant === 'destructive'
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                : 'bg-warning text-warning-foreground hover:bg-warning/90'
             }
           >
-            {busy ? '處理中...' : confirmLabel}
+            {busy ? '處理中…' : confirmLabel}
           </Button>
         </div>
       </div>

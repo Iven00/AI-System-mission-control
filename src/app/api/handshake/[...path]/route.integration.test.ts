@@ -4,14 +4,14 @@
  * @vitest-environment node
  * 
  * 測試策略：
- * 1. 路徑過濾：單元測試，不需要真實伺服器
- * 2. 透過代理的真實請求：整合測試，需要真實交握伺服器
+ * 1. 直接對真實伺服器測試（不經過代理）
+ * 2. 透過 Mission Control 代理測試（需要 MC 伺服器運行）
  * 
  * 執行方式：
  * HANDSHAKE_SERVER_URL=http://127.0.0.1:8080 pnpm test src/app/api/handshake/[...path]/route.integration.test.ts
  */
 
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterEach } from 'vitest'
 
 const HANDSHAKE_SERVER_URL = process.env.HANDSHAKE_SERVER_URL || 'http://127.0.0.1:8080'
 const MISSION_CONTROL_URL = process.env.MISSION_CONTROL_URL || 'http://127.0.0.1:3000'
@@ -39,16 +39,21 @@ async function checkMissionControlConnection(): Promise<boolean> {
   }
 }
 
+function uniqueTestName(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
 describe('交握模組代理路由整合測試', () => {
   let handshakeAvailable = false
   let missionControlAvailable = false
+  const namesToCleanup: string[] = []
 
   beforeAll(async () => {
     handshakeAvailable = await checkHandshakeConnection()
     missionControlAvailable = await checkMissionControlConnection()
     
     if (!handshakeAvailable) {
-      console.warn(`交握模組不可用 (${HANDSHAKE_SERVER_URL})`)
+      console.warn(`BLOCKED: 交握模組不可用 (${HANDSHAKE_SERVER_URL})`)
     } else {
       console.log(`交握模組可用 (${HANDSHAKE_SERVER_URL})`)
     }
@@ -58,6 +63,17 @@ describe('交握模組代理路由整合測試', () => {
     } else {
       console.log(`Mission Control 可用 (${MISSION_CONTROL_URL})`)
     }
+  })
+
+  afterEach(async () => {
+    for (const name of namesToCleanup) {
+      try {
+        await fetch(`${HANDSHAKE_SERVER_URL}/api/names/${name}`, { method: 'DELETE' })
+      } catch {
+        // 忽略清理錯誤
+      }
+    }
+    namesToCleanup.length = 0
   })
 
   describe('直接對真實伺服器測試', () => {
@@ -84,6 +100,7 @@ describe('交握模組代理路由整合測試', () => {
       const data = await res.json()
       expect(data.ok).toBe(true)
       expect(data).toHaveProperty('registered_modules')
+      expect(data).toHaveProperty('registry_version')
     })
 
     it('模組列表應返回陣列', async () => {
@@ -112,6 +129,38 @@ describe('交握模組代理路由整合測試', () => {
       expect(data).toHaveProperty('params')
       expect(typeof data.params).toBe('object')
     })
+
+    it('建立名稱後應可以刪除', async () => {
+      if (!handshakeAvailable) {
+        console.log('BLOCKED: 交握模組不可用')
+        return
+      }
+
+      const testName = uniqueTestName('direct-create')
+
+      // 建立
+      const createRes = await fetch(`${HANDSHAKE_SERVER_URL}/api/names`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: testName,
+          credential: 'test-credential-' + Date.now(),
+          module_type: 'grok_bot',
+          created_by: 'test',
+        }),
+      })
+      expect(createRes.ok).toBe(true)
+      const createData = await createRes.json()
+      expect(createData.ok).toBe(true)
+
+      // 刪除
+      const deleteRes = await fetch(`${HANDSHAKE_SERVER_URL}/api/names/${testName}`, {
+        method: 'DELETE',
+      })
+      expect(deleteRes.ok).toBe(true)
+      const deleteData = await deleteRes.json()
+      expect(deleteData.ok).toBe(true)
+    })
   })
 
   describe('透過 Mission Control 代理測試', () => {
@@ -125,7 +174,7 @@ describe('交握模組代理路由整合測試', () => {
       expect(res.status).toBe(401)
     })
 
-    it('viewer 角色 GET 請求應成功', async () => {
+    it('使用 API Key 的 GET 請求應成功', async () => {
       if (!missionControlAvailable || !handshakeAvailable) {
         console.log('BLOCKED: 伺服器不可用')
         return
@@ -135,7 +184,6 @@ describe('交握模組代理路由整合測試', () => {
         headers: { 'x-api-key': API_KEY },
       })
       
-      // API_KEY 有 admin 權限，應該成功
       expect(res.ok).toBe(true)
       const data = await res.json()
       expect(data.ok).toBe(true)
@@ -210,20 +258,19 @@ describe('交握模組代理路由整合測試', () => {
         return
       }
 
-      // 嘗試路徑穿越（使用 URL 編碼變體以繞過 Next.js 路徑正規化）
       const paths = [
-        '/api/handshake/names/..%2f..%2f..%2fetc%2fpasswd',  // 編碼版 ../
-        '/api/handshake/names/..%252f..%252f',               // 雙重編碼版
-        '/api/handshake/names/%2e%2e%2f',                    // 編碼版 .. 和 /
+        '/api/handshake/names/..%2f..%2f..%2fetc%2fpasswd',
+        '/api/handshake/names/..%252f..%252f',
+        '/api/handshake/names/%2e%2e%2f',
       ]
 
       for (const path of paths) {
         const res = await fetch(`${MISSION_CONTROL_URL}${path}`, {
           headers: { 'x-api-key': API_KEY },
-          redirect: 'manual',  // 不跟隨重定向
+          redirect: 'manual',
         })
         
-        // 應該返回 400 或 403（路徑穿越被拒絕）
+        // 應該返回 400、403 或 404（路徑穿越被拒絕）
         expect([400, 403, 404]).toContain(res.status)
       }
     })
@@ -242,29 +289,12 @@ describe('交握模組代理路由整合測試', () => {
     })
   })
 
-  describe('502/504 錯誤處理', () => {
-    it('上游不可用時應返回 502（不洩漏上游主機）', async () => {
-      // 這個測試需要停止交握伺服器才能驗證
-      // 目前標記為阻塞：需要能夠停止交握伺服器
-      console.log('BLOCKED: 需要停止交握伺服器才能測試 502')
-      expect(true).toBe(true)
-    })
-  })
-
   describe('阻塞的測試（端點尚未實作）', () => {
     it('BLOCKED: GET /api/stats/communications 後端尚未提供', () => {
       expect(true).toBe(true)
     })
 
     it('BLOCKED: GET /api/analysis/latest 後端尚未提供', () => {
-      expect(true).toBe(true)
-    })
-
-    it('BLOCKED: 派工 (dispatch) 相關端點後端尚未提供', () => {
-      expect(true).toBe(true)
-    })
-
-    it('BLOCKED: 工作展開 (work_expansion) 相關端點後端尚未提供', () => {
       expect(true).toBe(true)
     })
   })

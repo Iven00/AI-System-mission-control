@@ -33,28 +33,27 @@ function ProgressIndicator({ steps }: { steps: ProgressStep[] }) {
     <div className="space-y-3">
       {steps.map((step, i) => (
         <div key={i} className="flex items-center gap-3">
-          <div className="w-5 h-5 flex items-center justify-center shrink-0">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center">
             {step.status === 'done' && (
-              <svg className="w-5 h-5 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 6L9 17l-5-5" />
-              </svg>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-success/20 text-xs text-success">
+                ✓
+              </span>
             )}
             {step.status === 'active' && (
-              <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
             )}
             {step.status === 'pending' && (
-              <div className="w-2 h-2 rounded-full bg-muted-foreground/30" />
+              <span className="h-2 w-2 rounded-full bg-muted-foreground/30" />
             )}
             {step.status === 'error' && (
-              <svg className="w-5 h-5 text-destructive" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-destructive/20 text-xs text-destructive">
+                ✗
+              </span>
             )}
           </div>
           <span className={`text-sm ${
-            step.status === 'active' ? 'text-foreground font-medium' :
-            step.status === 'done' ? 'text-green-400' :
+            step.status === 'active' ? 'font-medium text-foreground' :
+            step.status === 'done' ? 'text-success' :
             step.status === 'error' ? 'text-destructive' :
             'text-muted-foreground'
           }`}>
@@ -128,12 +127,10 @@ export default function SetupPage() {
     setStep('creating')
     setProgress(getInitialProgress(t))
 
-    // Step 1: Validating
     updateProgress(0, 'active')
     await new Promise((r) => setTimeout(r, 400))
     updateProgress(0, 'done')
 
-    // Step 2: Creating account
     updateProgress(1, 'active')
     try {
       const res = await apiFetch<Response>('/api/setup', {
@@ -151,7 +148,6 @@ export default function SetupPage() {
         const data = await res.json().catch(() => null)
         updateProgress(1, 'error')
         setError(data?.error || t('setupFailed'))
-        // Allow retry after a brief pause
         await new Promise((r) => setTimeout(r, 1500))
         setStep('form')
         setProgress(getInitialProgress(t))
@@ -160,12 +156,10 @@ export default function SetupPage() {
 
       updateProgress(1, 'done')
 
-      // Step 3: Configuring session
       updateProgress(2, 'active')
       await new Promise((r) => setTimeout(r, 500))
       updateProgress(2, 'done')
 
-      // Step 4: Launching
       updateProgress(3, 'active')
       await new Promise((r) => setTimeout(r, 300))
       updateProgress(3, 'done')
@@ -193,9 +187,9 @@ export default function SetupPage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <div className="w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
           {t('checkingSetupStatus')}
         </div>
       </div>
@@ -204,9 +198,12 @@ export default function SetupPage() {
 
   if (!setupAvailable) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="w-full max-w-sm rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive space-y-3">
-          <p>{error || t('failedToCheckSetup')}</p>
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <div className="w-full max-w-sm space-y-4 rounded-xl border border-destructive/30 bg-destructive/5 p-6">
+          <div className="flex items-start gap-3">
+            <span className="shrink-0 text-lg text-destructive" aria-hidden="true">⚠</span>
+            <p className="text-sm text-destructive">{error || t('failedToCheckSetup')}</p>
+          </div>
           <Button
             type="button"
             variant="secondary"
@@ -221,143 +218,171 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="absolute top-4 right-4">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-4 md:p-8">
+      {/* Background gradient */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-success/5 via-transparent to-primary/5"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border/50 to-transparent"
+        aria-hidden="true"
+      />
+
+      {/* Language switcher */}
+      <div className="absolute right-4 top-4 z-10">
         <LanguageSwitcherSelect />
       </div>
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 rounded-lg overflow-hidden bg-background border border-border/50 flex items-center justify-center mb-3">
+
+      <div className="relative z-10 w-full max-w-sm">
+        {/* Branding */}
+        <header className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-border/50 bg-surface-0 shadow-lg shadow-success/10 ring-1 ring-inset ring-white/5">
             <Image
               src="/brand/mc-logo-128.png"
-              alt="Mission Control logo"
-              width={48}
-              height={48}
+              alt="Mission Control"
+              width={64}
+              height={64}
               className="h-full w-full object-cover"
               priority
             />
           </div>
-          <h1 className="text-xl font-semibold text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {step === 'form' ? t('welcomeToMC') : t('settingUpMC')}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {step === 'form'
-              ? t('createAdminToStart')
-              : t('creatingAdmin')}
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {step === 'form' ? t('createAdminToStart') : t('creatingAdmin')}
           </p>
-        </div>
+        </header>
 
+        {/* Progress indicator during creation */}
         {step === 'creating' && (
-          <div className="mb-6 p-4 rounded-lg bg-secondary/50 border border-border">
+          <div className="mb-6 rounded-xl border border-border/50 bg-surface-0/80 p-6 shadow-xl shadow-black/10 backdrop-blur-sm">
             <ProgressIndicator steps={progress} />
             {error && (
-              <div role="alert" className="mt-3 p-2 rounded bg-destructive/10 border border-destructive/20 text-sm text-destructive">
-                {error}
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                <span className="shrink-0" aria-hidden="true">⚠</span>
+                <span>{error}</span>
               </div>
             )}
           </div>
         )}
 
+        {/* Setup form */}
         {step === 'form' && (
-          <>
-            {error && (
-              <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive">
-                {error}
-              </div>
-            )}
+          <div className="overflow-hidden rounded-2xl border border-border/50 bg-surface-0/80 shadow-xl shadow-black/10 backdrop-blur-sm">
+            <div className="p-6">
+              {/* Error alert */}
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+                >
+                  <span className="shrink-0 text-lg" aria-hidden="true">⚠</span>
+                  <span>{error}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="username" className="block text-sm font-medium text-foreground mb-1.5">
-                  {t('username')}
-                </label>
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-secondary border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-smooth"
-                  placeholder="admin"
-                  autoComplete="username"
-                  autoFocus
-                  required
-                  minLength={2}
-                  maxLength={64}
-                  pattern="[a-z0-9_.\-]+"
-                  title={t('usernameHint')}
-                />
-              </div>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-foreground">
+                    {t('username')}
+                  </label>
+                  <input
+                    id="username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-border/50 bg-surface-1 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    placeholder="admin"
+                    autoComplete="username"
+                    autoFocus
+                    required
+                    minLength={2}
+                    maxLength={64}
+                    pattern="[a-z0-9_.\-]+"
+                    title={t('usernameHint')}
+                  />
+                </div>
 
-              <div>
-                <label htmlFor="displayName" className="block text-sm font-medium text-foreground mb-1.5">
-                  {t('displayName')} <span className="text-muted-foreground font-normal">({tc('optional')})</span>
-                </label>
-                <input
-                  id="displayName"
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-secondary border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-smooth"
-                  placeholder="Admin"
-                  maxLength={100}
-                />
-              </div>
+                <div>
+                  <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium text-foreground">
+                    {t('displayName')}{' '}
+                    <span className="font-normal text-muted-foreground">({tc('optional')})</span>
+                  </label>
+                  <input
+                    id="displayName"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-border/50 bg-surface-1 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    placeholder="Admin"
+                    maxLength={100}
+                  />
+                </div>
 
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1.5">
-                  {t('password')}
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-secondary border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-smooth"
-                  placeholder={t('atLeast12Chars')}
-                  autoComplete="new-password"
-                  required
-                  minLength={12}
-                />
-                {password.length > 0 && password.length < 12 && (
-                  <p className="mt-1 text-xs text-amber-400">
-                    {t('moreCharsNeeded', { count: 12 - password.length })}
-                  </p>
-                )}
-              </div>
+                <div>
+                  <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-foreground">
+                    {t('password')}
+                  </label>
+                  <input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-border/50 bg-surface-1 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    placeholder={t('atLeast12Chars')}
+                    autoComplete="new-password"
+                    required
+                    minLength={12}
+                  />
+                  {password.length > 0 && password.length < 12 && (
+                    <p className="mt-1.5 text-xs text-warning">
+                      {t('moreCharsNeeded', { count: 12 - password.length })}
+                    </p>
+                  )}
+                </div>
 
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground mb-1.5">
-                  {t('confirmPassword')}
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-secondary border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/50 focus:border-primary transition-smooth"
-                  placeholder={t('repeatPassword')}
-                  autoComplete="new-password"
-                  required
-                  minLength={12}
-                />
-                {confirmPassword.length > 0 && password !== confirmPassword && (
-                  <p className="mt-1 text-xs text-destructive">{t('passwordsDoNotMatch')}</p>
-                )}
-              </div>
+                <div>
+                  <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-medium text-foreground">
+                    {t('confirmPassword')}
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-border/50 bg-surface-1 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    placeholder={t('repeatPassword')}
+                    autoComplete="new-password"
+                    required
+                    minLength={12}
+                  />
+                  {confirmPassword.length > 0 && password !== confirmPassword && (
+                    <p className="mt-1.5 text-xs text-destructive">{t('passwordsDoNotMatch')}</p>
+                  )}
+                </div>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full rounded-lg"
-              >
-                {t('createAdminAccount')}
-              </Button>
-            </form>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="h-11 w-full rounded-xl text-sm font-medium"
+                >
+                  {t('createAdminAccount')}
+                </Button>
+              </form>
+            </div>
+          </div>
+        )}
 
-            <p className="text-center text-xs text-muted-foreground mt-6">
-              {t('firstTimeSetupOnly')}
-            </p>
-          </>
+        {/* Footer note */}
+        {step === 'form' && (
+          <p className="mt-8 text-center text-xs text-muted-foreground/60">
+            {t('firstTimeSetupOnly')}
+          </p>
         )}
       </div>
     </div>
