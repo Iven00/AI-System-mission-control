@@ -282,30 +282,31 @@ export function HandshakePanel() {
     return <Loader variant="panel" label="載入交握模組…" />
   }
 
-  // 連線狀態指示器
   const statusIndicator = {
-    checking: { color: 'bg-yellow-500', text: '檢查中', pulse: true },
-    connected: { color: 'bg-green-500', text: '已連線', pulse: false },
-    disconnected: { color: 'bg-red-500', text: '未連線', pulse: false },
+    checking: { color: 'bg-amber-500', text: '檢查中…', pulse: true },
+    connected: { color: 'bg-emerald-500', text: '已連線', pulse: false },
+    disconnected: { color: 'bg-rose-500', text: '未連線', pulse: false },
     error: { color: 'bg-orange-500', text: '錯誤', pulse: false },
   }[connectionState]
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Header - 響應式設計 */}
-      <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-3 sm:p-4 border-b border-border shrink-0">
+    <div className="h-full flex flex-col overflow-hidden bg-background">
+      {/* Header */}
+      <header className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-4 sm:p-5 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <h2 className="text-lg sm:text-xl font-bold text-foreground truncate">交握模組</h2>
-
-          {/* 連線狀態 */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusIndicator.color} ${
-                statusIndicator.pulse ? 'animate-pulse' : ''
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground">交握模組</h1>
+          <div
+            className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-background border border-border/50"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${statusIndicator.color} ${
+                statusIndicator.pulse ? 'motion-safe:animate-pulse' : ''
               }`}
               aria-hidden="true"
             />
-            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+            <span className="text-xs text-muted-foreground">
               {statusIndicator.text}
             </span>
           </div>
@@ -313,20 +314,23 @@ export function HandshakePanel() {
 
         <div className="flex gap-2 shrink-0">
           <Button
+            type="button"
             onClick={() => setAutoRefresh(!autoRefresh)}
             variant={autoRefresh ? 'success' : 'secondary'}
             size="sm"
-            className="min-h-[44px] sm:min-h-0 touch-action-manipulation"
+            className="min-h-[44px] sm:min-h-0 touch-action-manipulation focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             aria-pressed={autoRefresh}
             disabled={!connected}
           >
-            {autoRefresh ? '自動更新' : '手動'}
+            {autoRefresh ? '自動更新' : '手動模式'}
           </Button>
           <Button
+            type="button"
             onClick={fetchData}
             variant="secondary"
             size="sm"
-            className="min-h-[44px] sm:min-h-0 touch-action-manipulation"
+            className="min-h-[44px] sm:min-h-0 touch-action-manipulation focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            aria-label="重新整理資料"
           >
             重新整理
           </Button>
@@ -336,59 +340,66 @@ export function HandshakePanel() {
       {/* 斷線警告 */}
       {connectionState === 'disconnected' && (
         <div
-          className="bg-red-500/10 border-b border-red-500/20 text-red-400 px-3 sm:px-4 py-2 text-xs sm:text-sm"
+          className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 border-b border-rose-500/20 text-rose-400 text-sm"
           role="alert"
+          aria-live="assertive"
         >
           <span className="font-medium">交握模組無法連線</span>
-          <span className="ml-2 text-red-300/70">
-            請確認交握模組服務正在運行
-          </span>
+          <span className="text-rose-300/70">— 請確認服務正在運行</span>
         </div>
       )}
 
       {/* 錯誤警告 */}
       {connectionState === 'error' && connectionError && (
         <div
-          className="bg-orange-500/10 border-b border-orange-500/20 text-orange-400 px-3 sm:px-4 py-2 text-xs sm:text-sm"
+          className="flex items-center gap-2 px-4 py-2.5 bg-orange-500/10 border-b border-orange-500/20 text-orange-400 text-sm"
           role="alert"
+          aria-live="assertive"
         >
-          <span className="font-medium">錯誤</span>
-          <span className="ml-2 text-orange-300/70">{connectionError}</span>
+          <span className="font-medium">發生錯誤</span>
+          <span className="text-orange-300/70">— {connectionError}</span>
         </div>
       )}
 
-      {/* Tab 導覽 - 水平捲動 */}
+      {/* 分頁導覽 */}
       <nav
-        className="flex border-b border-border shrink-0 overflow-x-auto scrollbar-none"
+        className="flex border-b border-border/50 shrink-0 overflow-x-auto scrollbar-none"
         role="tablist"
         aria-label="交握模組分頁"
       >
-        <div className="flex px-2 sm:px-4 min-w-max">
+        <div className="flex px-4 min-w-max">
           {TABS.map((tab) => (
             <button
+              type="button"
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               role="tab"
+              id={`tab-${tab.id}`}
               aria-selected={activeTab === tab.id}
               aria-controls={`tabpanel-${tab.id}`}
-              className={`px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] touch-action-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              className={`relative px-4 py-3 text-sm font-medium whitespace-nowrap min-h-[44px] touch-action-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-t transition-opacity ${
                 activeTab === tab.id
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground/80'
               }`}
             >
               {tab.label}
+              {activeTab === tab.id && (
+                <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-t" />
+              )}
             </button>
           ))}
         </div>
       </nav>
 
-      {/* Tab 內容 */}
+      {/* 分頁內容 */}
       <main
         id={`tabpanel-${activeTab}`}
         role="tabpanel"
-        aria-labelledby={activeTab}
+        aria-labelledby={`tab-${activeTab}`}
         className="flex-1 overflow-auto"
+        tabIndex={0}
       >
         {activeTab === 'overview' && <HandshakeOverviewTab />}
         {activeTab === 'modules' && <HandshakeModulesTab />}

@@ -215,9 +215,9 @@ describe('交握模組面板測試', () => {
       
       // 如果有模組，驗證狀態欄位
       if (data.entries.length > 0) {
-        const module = data.entries[0]
-        expect(module).toHaveProperty('status')
-        expect(['ONLINE', 'SUSPECT', 'OFFLINE', 'STOPPED']).toContain(module.status)
+        const entry = data.entries[0]
+        expect(entry).toHaveProperty('status')
+        expect(['ONLINE', 'SUSPECT', 'OFFLINE', 'STOPPED']).toContain(entry.status)
       }
     })
   })

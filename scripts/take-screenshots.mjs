@@ -1,123 +1,146 @@
 #!/usr/bin/env node
-import { chromium } from '@playwright/test'
-import fs from 'fs'
-import path from 'path'
+/**
+ * Screenshot script for handshake panel redesign - before/after comparison
+ * Takes screenshots at 375px (mobile) and 1280px (desktop) widths
+ */
 
-const BASE_URL = 'http://localhost:3000'
-const OUTPUT_DIR = '/opt/cursor/artifacts'
+import { chromium } from 'playwright';
+import { mkdir } from 'fs/promises';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ARTIFACTS_DIR = '/opt/cursor/artifacts';
+
+const MC_URL = process.env.MC_URL || 'http://127.0.0.1:3000';
+const PREFIX = process.env.SCREENSHOT_PREFIX || 'before';
+const API_KEY = process.env.API_KEY || '';
+const AUTH_USER = process.env.AUTH_USER || 'admin';
+const AUTH_PASS = process.env.AUTH_PASS || 'testpassword123';
+
+// Pages to screenshot
+const PAGES = [
+  { name: 'login', path: '/login', noAuth: true },
+  { name: 'setup', path: '/setup', noAuth: true },
+  { name: 'handshake-overview', path: '/handshake', tabLabel: '概覽' },
+  { name: 'handshake-modules', path: '/handshake', tabLabel: '模組總表' },
+  { name: 'handshake-names', path: '/handshake', tabLabel: '名稱管理' },
+  { name: 'handshake-graph', path: '/handshake', tabLabel: '關係圖' },
+  { name: 'handshake-params', path: '/handshake', tabLabel: '參數設定' },
+  { name: 'handshake-logs', path: '/handshake', tabLabel: '事件紀錄' },
+];
+
+const WIDTHS = [
+  { name: 'mobile', width: 375, height: 812 },
+  { name: 'desktop', width: 1280, height: 800 },
+];
 
 async function takeScreenshots() {
-  // Ensure output directory exists
-  fs.mkdirSync(OUTPUT_DIR, { recursive: true })
+  await mkdir(ARTIFACTS_DIR, { recursive: true });
+  
+  const browser = await chromium.launch({ headless: true });
+  const screenshots = [];
 
-  const browser = await chromium.launch({ headless: true })
-  const context = await browser.newContext({
-    viewport: { width: 1600, height: 900 },
-  })
-  const page = await context.newPage()
+  for (const viewport of WIDTHS) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 2, // Retina
+    });
 
-  try {
-    // Login via the UI
-    console.log('Navigating to login page...')
-    await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' })
-    await page.waitForTimeout(2000)
-
-    // Fill login form
-    console.log('Filling login form...')
-    const usernameInput = page.locator('input').first()
-    const passwordInput = page.locator('input[type="password"]')
+    // Handle login for authenticated pages
+    let authenticatedContext = context;
     
-    await usernameInput.fill('admin')
-    await passwordInput.fill('admin123')
-    
-    // Click sign in button
-    const signInButton = page.locator('button:has-text("Sign in")')
-    await signInButton.click()
-    
-    // Wait for redirect to main page
-    console.log('Waiting for redirect...')
-    await page.waitForURL(`${BASE_URL}/**`, { timeout: 10000 }).catch(() => {})
-    await page.waitForTimeout(3000)
-
-    // Dismiss onboarding wizard if present
-    console.log('Checking for onboarding wizard...')
-    const skipButton = page.locator('button:has-text("Skip setup"), button:has-text("Skip")')
-    if (await skipButton.count() > 0) {
-      console.log('Dismissing onboarding wizard...')
-      await skipButton.first().click()
-      await page.waitForTimeout(1500)
+    // First, do unauthenticated screenshots (login, setup)
+    for (const page of PAGES.filter(p => p.noAuth)) {
+      const browserPage = await context.newPage();
+      await browserPage.goto(`${MC_URL}${page.path}`, { waitUntil: 'load', timeout: 15000 });
+      await browserPage.waitForTimeout(1000); // Wait for animations
+      
+      const filename = `${PREFIX}-${page.name}-${viewport.name}.png`;
+      const filepath = resolve(ARTIFACTS_DIR, filename);
+      await browserPage.screenshot({ path: filepath, fullPage: true });
+      screenshots.push(filepath);
+      console.log(`Saved: ${filename}`);
+      await browserPage.close();
     }
 
-    // Also try to click backdrop to close modal
-    const backdrop = page.locator('div[class*="bg-black"][class*="backdrop"]')
-    if (await backdrop.count() > 0) {
-      console.log('Closing modal backdrop...')
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(1000)
+    // Login for authenticated pages
+    const loginPage = await authenticatedContext.newPage();
+    await loginPage.goto(`${MC_URL}/login`, { waitUntil: 'networkidle' });
+    
+    // Fill in login form
+    try {
+      await loginPage.fill('input#username', AUTH_USER, { timeout: 5000 });
+      await loginPage.fill('input#password', AUTH_PASS, { timeout: 5000 });
+      await loginPage.click('button[type="submit"]');
+      await loginPage.waitForURL(/\/(dashboard|handshake)?$/, { timeout: 15000 });
+      console.log('Logged in successfully');
+      
+      // Dismiss onboarding wizard via session storage
+      await loginPage.evaluate(() => {
+        sessionStorage.setItem('mc-onboarding-dismissed', '1');
+      });
+      // Reload to apply the session storage change
+      await loginPage.reload();
+      await loginPage.waitForTimeout(2000);
+    } catch (e) {
+      console.log('Login failed or already logged in:', e.message);
     }
+    await loginPage.close();
 
-    // Take overview screenshot
-    console.log('Taking screenshot: Handshake Overview...')
-    await page.screenshot({
-      path: path.join(OUTPUT_DIR, 'handshake-overview.png'),
-      fullPage: false,
-    })
-
-    // Click tabs
-    const tabConfigs = [
-      { name: '模組總表', file: 'handshake-modules.png' },
-      { name: '名稱管理', file: 'handshake-names.png' },
-      { name: '關係圖', file: 'handshake-graph.png', wait: 2500 },
-      { name: '參數設定', file: 'handshake-params.png' },
-      { name: '事件紀錄', file: 'handshake-logs.png' },
-    ]
-
-    for (const { name, file, wait = 1500 } of tabConfigs) {
-      console.log(`Taking screenshot: ${name}...`)
+    // Now take authenticated screenshots
+    for (const page of PAGES.filter(p => !p.noAuth)) {
+      const browserPage = await authenticatedContext.newPage();
+      
+      // Dismiss onboarding wizard via session storage before navigating
+      await browserPage.goto(`${MC_URL}${page.path}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await browserPage.evaluate(() => {
+        sessionStorage.setItem('mc-onboarding-dismissed', '1');
+      });
+      await browserPage.reload({ waitUntil: 'load', timeout: 30000 });
+      
+      // Wait for the handshake panel to finish loading
       try {
-        const tab = page.locator(`button:text-is("${name}")`)
-        if (await tab.count() > 0) {
-          await tab.first().click({ force: true })
-          await page.waitForTimeout(wait)
-          await page.screenshot({
-            path: path.join(OUTPUT_DIR, file),
-            fullPage: false,
-          })
-        }
+        // Wait for either the tabs to appear or any error message
+        await browserPage.waitForSelector('nav[role="tablist"] button[role="tab"]', { timeout: 10000 });
       } catch (e) {
-        console.log(`Error with ${name}:`, e.message)
+        console.log('Tabs not found within timeout, proceeding with screenshot');
       }
+      
+      // If we need to click a specific tab
+      if (page.tabLabel) {
+        try {
+          // Try to find and click the tab by label
+          const tabButton = browserPage.getByRole('tab', { name: page.tabLabel });
+          if (await tabButton.count() > 0) {
+            await tabButton.click();
+            await browserPage.waitForTimeout(500);
+          } else {
+            console.log(`Tab "${page.tabLabel}" not found`);
+          }
+        } catch (e) {
+          console.log(`Tab ${page.tabLabel} not found, using default view:`, e.message);
+        }
+      }
+      
+      await browserPage.waitForTimeout(1000); // Wait for data to load
+      
+      const filename = `${PREFIX}-${page.name}-${viewport.name}.png`;
+      const filepath = resolve(ARTIFACTS_DIR, filename);
+      await browserPage.screenshot({ path: filepath, fullPage: true });
+      screenshots.push(filepath);
+      console.log(`Saved: ${filename}`);
+      await browserPage.close();
     }
 
-    // Settings page via sidebar
-    console.log('Taking screenshot: Settings...')
-    try {
-      const settingsNav = page.locator('button:has-text("Settings"), nav button:has-text("Settings")').first()
-      if (await settingsNav.count() > 0) {
-        await settingsNav.click({ force: true })
-        await page.waitForTimeout(2000)
-      }
-    } catch {}
-    await page.screenshot({
-      path: path.join(OUTPUT_DIR, 'settings.png'),
-      fullPage: false,
-    })
-
-    console.log('Screenshots saved to', OUTPUT_DIR)
-    console.log('Files:', fs.readdirSync(OUTPUT_DIR).filter(f => f.endsWith('.png')))
-
-  } catch (error) {
-    console.error('Error taking screenshots:', error)
-    // Save error screenshot
-    try {
-      await page.screenshot({
-        path: path.join(OUTPUT_DIR, 'error-state.png'),
-        fullPage: false,
-      })
-    } catch {}
-  } finally {
-    await browser.close()
+    await context.close();
   }
+
+  await browser.close();
+  
+  console.log('\n=== Screenshots taken ===');
+  screenshots.forEach(s => console.log(s));
+  return screenshots;
 }
 
-takeScreenshots()
+takeScreenshots().catch(console.error);

@@ -1,16 +1,16 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useHandshakeStore } from '@/store/handshake-store'
 import { Button } from '@/components/ui/button'
 import type { ConnectionStatus, ModuleType, ModuleEntry } from '@/lib/handshake-types'
 import { ModuleDetailModal } from './module-detail-modal'
 
 const statusColors: Record<ConnectionStatus, string> = {
-  ONLINE: 'bg-green-500',
-  SUSPECT: 'bg-yellow-500',
-  OFFLINE: 'bg-gray-500',
-  STOPPED: 'bg-red-500',
+  ONLINE: 'bg-emerald-500',
+  SUSPECT: 'bg-amber-500',
+  OFFLINE: 'bg-zinc-500',
+  STOPPED: 'bg-rose-500',
 }
 
 const statusBadgeStyles: Record<ConnectionStatus, string> = {
@@ -116,26 +116,33 @@ export function HandshakeModulesTab() {
 
   return (
     <div className="p-3 sm:p-4 h-full flex flex-col">
-      {/* 工具列 - 響應式設計 */}
+      {/* 工具列 */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 mb-4">
         {/* 搜尋 */}
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜尋名稱或能力…"
-          className="w-full sm:w-64 px-3 py-2 min-h-[44px] bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
-        />
+        <div className="relative w-full sm:w-64">
+          <label htmlFor="module-search" className="sr-only">搜尋模組</label>
+          <input
+            id="module-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜尋名稱或能力…"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background touch-action-manipulation"
+          />
+        </div>
 
         {/* 過濾器群組 */}
         <div className="flex gap-2">
-          {/* 狀態過濾 */}
+          <label htmlFor="status-filter" className="sr-only">狀態過濾</label>
           <select
+            id="status-filter"
             value={statusFilter}
             onChange={(e) =>
               setStatusFilter(e.target.value as ConnectionStatus | 'all')
             }
-            className="flex-1 sm:flex-none px-3 py-2 min-h-[44px] bg-surface-1 border border-border rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none"
+            className="flex-1 sm:flex-none px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer touch-action-manipulation"
           >
             <option value="all">所有狀態</option>
             <option value="ONLINE">上線</option>
@@ -144,13 +151,14 @@ export function HandshakeModulesTab() {
             <option value="STOPPED">停止</option>
           </select>
 
-          {/* 類型過濾 */}
+          <label htmlFor="type-filter" className="sr-only">類型過濾</label>
           <select
+            id="type-filter"
             value={typeFilter}
             onChange={(e) =>
               setTypeFilter(e.target.value as ModuleType | 'all')
             }
-            className="flex-1 sm:flex-none px-3 py-2 min-h-[44px] bg-surface-1 border border-border rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none"
+            className="flex-1 sm:flex-none px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer touch-action-manipulation"
           >
             <option value="all">所有類型</option>
             <option value="grok_bot">Grok Bot</option>
@@ -162,9 +170,9 @@ export function HandshakeModulesTab() {
 
         <div className="hidden sm:block flex-1" />
 
-        <span className="text-xs text-muted-foreground text-center sm:text-right">
-          共 {filteredModules.length} / {modules.length} 個模組 · 版本 {registryVersion}
-        </span>
+        <output className="text-xs text-muted-foreground text-center sm:text-right tabular-nums">
+          {filteredModules.length}&nbsp;/&nbsp;{modules.length} 個模組 · v{registryVersion}
+        </output>
       </div>
 
       {/* 模組列表 - 行動裝置使用卡片，桌面使用表格 */}
