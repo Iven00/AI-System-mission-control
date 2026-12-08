@@ -135,10 +135,10 @@ export function HandshakeNamesTab() {
                         <span
                           className={`px-2 py-0.5 rounded-full text-xs ${
                             registeredModule.status === 'ONLINE'
-                              ? 'bg-green-500/15 text-green-400'
+                              ? 'bg-emerald-500/15 text-emerald-400'
                               : registeredModule.status === 'SUSPECT'
-                                ? 'bg-yellow-500/15 text-yellow-400'
-                                : 'bg-gray-500/15 text-gray-400'
+                                ? 'bg-amber-500/15 text-amber-400'
+                                : 'bg-zinc-500/15 text-zinc-400'
                           }`}
                         >
                           已註冊
@@ -339,36 +339,43 @@ function CreateNameModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="create-name" className="block text-sm font-medium text-foreground mb-1">
               名稱 *
             </label>
             <input
+              id="create-name"
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="例如: grok-bot-1"
-              className="w-full px-3 py-2 bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
+              autoComplete="off"
+              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="create-credential" className="block text-sm font-medium text-foreground mb-1">
               憑證 *
             </label>
             <div className="flex gap-2">
               <input
+                id="create-credential"
                 type="text"
                 value={form.credential}
                 onChange={(e) =>
                   setForm({ ...form, credential: e.target.value })
                 }
-                placeholder="輸入或產生憑證"
-                className="flex-1 px-3 py-2 bg-surface-1 border border-border rounded-lg text-sm text-foreground font-mono placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
+                placeholder="輸入或產生憑證…"
+                autoComplete="off"
+                spellCheck={false}
+                className="flex-1 px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground font-mono placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
               />
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={generateCredential}
+                className="min-h-[44px] touch-action-manipulation"
               >
                 產生
               </Button>
@@ -376,15 +383,16 @@ function CreateNameModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="create-module-type" className="block text-sm font-medium text-foreground mb-1">
               模組類型
             </label>
             <select
+              id="create-module-type"
               value={form.module_type}
               onChange={(e) =>
                 setForm({ ...form, module_type: e.target.value as ModuleType })
               }
-              className="w-full px-3 py-2 bg-surface-1 border border-border rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none"
+              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer touch-action-manipulation"
             >
               <option value="grok_bot">Grok Bot</option>
               <option value="cursor">Cursor</option>
@@ -394,32 +402,36 @@ function CreateNameModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="create-channels" className="block text-sm font-medium text-foreground mb-1">
               允許通道（逗號分隔）
             </label>
             <input
+              id="create-channels"
               type="text"
               value={form.allowed_channels}
               onChange={(e) =>
                 setForm({ ...form, allowed_channels: e.target.value })
               }
               placeholder="例如: slack, github"
-              className="w-full px-3 py-2 bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
+              autoComplete="off"
+              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="create-by" className="block text-sm font-medium text-foreground mb-1">
               建立者
             </label>
             <input
+              id="create-by"
               type="text"
               value={form.created_by}
               onChange={(e) =>
                 setForm({ ...form, created_by: e.target.value })
               }
               placeholder="選填"
-              className="w-full px-3 py-2 bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
+              autoComplete="off"
+              className="w-full px-3 py-2 min-h-[44px] bg-background border border-border/50 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 touch-action-manipulation"
             />
           </div>
         </div>
