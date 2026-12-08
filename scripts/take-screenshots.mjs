@@ -101,10 +101,40 @@ async function takeScreenshots() {
       
       // Wait for the handshake panel to finish loading
       try {
-        // Wait for either the tabs to appear or any error message
-        await browserPage.waitForSelector('nav[role="tablist"] button[role="tab"]', { timeout: 10000 });
+        // First wait for the loader to disappear (the panel shows loader during initial fetch)
+        const loaderSelector = '[data-testid="loader"], div:has-text("載入交握模組"):has(svg.animate-spin)';
+        try {
+          // Check if loader is present
+          const hasLoader = await browserPage.locator(loaderSelector).count() > 0;
+          if (hasLoader) {
+            console.log('Waiting for loader to disappear...');
+            await browserPage.waitForFunction(
+              () => !document.querySelector('[data-testid="loader"]') && 
+                    !document.body.textContent?.includes('載入交握模組'),
+              { timeout: 30000 }
+            );
+            console.log('Loader disappeared');
+          }
+        } catch (e) {
+          console.log('Loader wait timed out, continuing...');
+        }
+        
+        // Now wait for tabs to appear
+        await browserPage.waitForSelector('nav[role="tablist"] button[role="tab"]', { timeout: 15000 });
+        console.log('Tabs found');
+        
+        // Wait for the loading spinner to disappear (look for "已連線" or connection status)
+        try {
+          await browserPage.waitForSelector('[role="status"]:has-text("已連線"), [role="status"]:has-text("connected"), [role="status"]:has-text("未連線")', { timeout: 10000 });
+          console.log('Status indicator found');
+        } catch (e) {
+          console.log('Status indicator not found, continuing...');
+        }
+        
+        // Extra wait for data to render
+        await browserPage.waitForTimeout(2000);
       } catch (e) {
-        console.log('Tabs not found within timeout, proceeding with screenshot');
+        console.log('Tabs not found within timeout, proceeding with screenshot:', e.message);
       }
       
       // If we need to click a specific tab
