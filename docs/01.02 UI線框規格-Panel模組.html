@@ -99,7 +99,7 @@ li{margin:3px 0}
 <table>
 <thead><tr><th>步驟</th><th>Ivan 做什麼</th><th>畫面</th><th>驗收條件</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>打開 cares.chargeme.com.tw，通過第一層（Cloudflare Access）</td><td>S-00</td><td>AC-S00-1、AC-S00-2</td></tr>
+<tr><td>1</td><td>打開 panel.chargeme.com.tw，通過第一層（Cloudflare Access）</td><td>S-00</td><td>AC-S00-1、AC-S00-2</td></tr>
 <tr><td>2</td><td>用 Panel 帳號登入（第二層）</td><td>S-01</td><td>AC-S01-1、AC-S01-2、AC-S01-3</td></tr>
 <tr><td>3</td><td>看概覽：交握連不連得上、模組數、在線離線、有沒有異常</td><td>S-02、S-03</td><td>AC-S02-1、AC-S02-2、AC-S03-1、AC-S03-2</td></tr>
 <tr><td>4</td><td>看模組總表：誰在線、誰離線</td><td>S-04</td><td>AC-S04-1、AC-S04-2、AC-S04-3</td></tr>
@@ -117,12 +117,12 @@ li{margin:3px 0}
 <h2>3. S-00 外部存取兩層</h2>
 <p><strong>目的</strong>：Ivan 從外面用瀏覽器打開 Panel，要先過兩道關，缺一不可。</p>
 <p><strong>版面（流程圖）</strong></p>
-<pre><code>瀏覽器  →  https://cares.chargeme.com.tw
+<pre><code>瀏覽器  →  https://panel.chargeme.com.tw
    |
    |  第一層：Cloudflare Access
    |    只放行擁有者的帳號；其他人停在 Cloudflare 的擋頁，到不了 Panel
    v
-Cloudflare Tunnel  →  Panel（Next.js）
+Cloudflare Tunnel handshake-e2micro  →  Panel（Next.js，本機 3000 埠）
    |
    |  第二層：Panel 登入（/login）
    |    沒登入 → 導到 /login；API 回 401
@@ -131,7 +131,7 @@ Panel 六個分頁
    |
    |  /api/handshake/*（代理：讀要 viewer，寫要 operator）
    v
-交握伺服器（只聽本機 127.0.0.1:8080，不對外）</code></pre>
+交握伺服器（本機 8080 埠；另有子網域 handshake.chargeme.com.tw）</code></pre>
 <p><strong>元件</strong></p>
 <ul>
 <li>Cloudflare Access 的登入頁（Cloudflare 提供，不是 Panel 的畫面）。</li>
@@ -140,10 +140,10 @@ Panel 六個分頁
 <p><strong>操作</strong>：Ivan 打開網址 → 過 Access → 看到 Panel 登入頁 → 登入（S-01）。</p>
 <p><strong>背後介面與設定（01.01 第 6、6.1、7 章）</strong></p>
 <ul>
-<li>Cloudflare Tunnel 是否已建立：<strong>待確認</strong>；部署目前暫停。</li>
+<li>Tunnel <code>handshake-e2micro</code> <strong>已建立、尚未上線</strong>：要等 e2-micro 裝好 cloudflared 才會上線（01.01 第 6 章三個子網域對照）。Panel 子網域是 <code>panel.chargeme.com.tw</code>，走這條 Tunnel，到 3000 埠。</li>
 <li>第一層用 Cloudflare Access 只放行擁有者帳號：(建議)，尚未確認是否設定。</li>
-<li>Panel 正式環境主機白名單：<code>MC_ALLOWED_HOSTS</code> 要含 <code>cares.chargeme.com.tw</code>，否則 Panel 回 403。</li>
-<li>交握只聽本機，不經 Tunnel 對外（第 7 章）。</li>
+<li>Panel 正式環境主機白名單：<code>MC_ALLOWED_HOSTS</code> 要含 <code>panel.chargeme.com.tw</code>，否則 Panel 回 403。</li>
+<li>交握另有自己的子網域 <code>handshake.chargeme.com.tw</code>（同一條 Tunnel，8080 埠）。它的存取控制方式待確認，因為交握路由目前沒有呼叫者驗證（01.01 第 6 章、G-14）。</li>
 <li>Panel 的 API 另外接受 API 金鑰，經 Tunnel 時要確認管理方式（01.01 第 10 章第 9 項）。</li>
 <li>Panel 代理逾時 30 秒，可能影響長時間連線的 SSE（01.01 第 4.12 節）；(建議) SSE 在部署前實測，必要時單獨放寬 SSE 路徑。</li>
 </ul>
@@ -153,7 +153,7 @@ Panel 六個分頁
 <tbody>
 <tr><td>沒過第一層</td><td>Cloudflare 的拒絕頁面（Panel 完全沒被碰到）</td></tr>
 <tr><td>網域不在 Panel 白名單</td><td>Panel 回 403 Forbidden；要請部署的人補 <code>MC_ALLOWED_HOSTS</code></td></tr>
-<tr><td>Tunnel 沒建立或斷線</td><td>瀏覽器打不開；不是 Panel 能顯示的狀況</td></tr>
+<tr><td>Tunnel 尚未上線（e2-micro 還沒裝 cloudflared）或斷線</td><td>瀏覽器打不開；不是 Panel 能顯示的狀況</td></tr>
 </tbody></table>
 <p><strong>驗收條件</strong></p>
 <ul>
@@ -685,7 +685,7 @@ Panel 六個分頁
 <tr><td>2</td><td>兩種顯示怎麼對應伺服器四個值</td><td>(建議) ONLINE、SUSPECT 顯示在線；OFFLINE、STOPPED 顯示離線</td></tr>
 <tr><td>3</td><td>事件格式三方不同，要以誰為準（12.1）</td><td>(建議) 以交握程式的 EventType 為準，Panel 加轉接；SRS 的兩個事件在交握統一寫法（G-16）</td></tr>
 <tr><td>4</td><td>重新整理後找不回異常明細（G-15）</td><td>(建議) SRS 補：connect_phase 為 ABNORMAL 時，GET /api/modules/{name} 一併回 missing 清單</td></tr>
-<tr><td>5</td><td>第一層存取控制和主機白名單</td><td>(建議) Cloudflare Access 只放行擁有者帳號；<code>MC_ALLOWED_HOSTS</code> 只放 <code>cares.chargeme.com.tw</code>；API 金鑰另行確認</td></tr>
+<tr><td>5</td><td>第一層存取控制和主機白名單</td><td>(建議) Cloudflare Access 只放行擁有者帳號；<code>MC_ALLOWED_HOSTS</code> 只放 <code>panel.chargeme.com.tw</code>；API 金鑰另行確認</td></tr>
 <tr><td>6</td><td>Panel 的 <code>/test-handshake</code> 免登入例外</td><td>(建議) 上線前移除</td></tr>
 <tr><td>7</td><td>Panel 代理 30 秒逾時和 SSE 長連線</td><td>(建議) 部署前實測；必要時只對 SSE 路徑放寬逾時</td></tr>
 <tr><td>8</td><td>重新指定是先移除再新增，中間失敗不是同一筆交易</td><td>(建議) 接受；失敗時畫面明確提示並可重試，不另外增加單一「換名」介面</td></tr>
