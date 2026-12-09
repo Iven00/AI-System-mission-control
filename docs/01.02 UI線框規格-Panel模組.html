@@ -54,7 +54,7 @@ li{margin:3px 0}
 <thead><tr><th>角色</th><th>能做</th></tr></thead>
 <tbody>
 <tr><td>viewer</td><td>看所有畫面；所有會改資料的按鈕不可按，滑過顯示「需要 operator 以上權限」</td></tr>
-<tr><td>operator</td><td>加上：新增名稱、撤銷憑證、刪名、小名單新增／移除／重新指定、改參數、新增模組（S-11）的建名</td></tr>
+<tr><td>operator</td><td>加上：新增名稱、撤銷憑證、刪名、小名單新增／移除／重新指定、改參數、新增模組（S-11）的建名、重發憑證</td></tr>
 <tr><td>admin</td><td>同 operator（Panel 的使用者管理不在本規格範圍）</td></tr>
 </tbody></table>
 <h3>1.4 共用的畫面狀態</h3>
@@ -71,7 +71,7 @@ li{margin:3px 0}
 <h3>1.5 其他共用規則</h3>
 <ul>
 <li>語言：繁體中文白話。時間顯示台北時間（UTC+8）。</li>
-<li>憑證（credential）<strong>永遠不顯示</strong>、不寫進紀錄或回報（SRS NFR-03）。</li>
+<li>憑證（credential）<strong>只在建立或重發時顯示一次</strong>（擁有者 2026-12-09 22:53 定案），之後不再顯示；不寫進紀錄、網址、瀏覽器主控台或回報（SRS NFR-03）。</li>
 <li>會改資料的操作（撤銷、刪名、移除）一律先跳確認視窗，寫清楚會發生什麼。</li>
 <li>所有拖曳操作都要有<strong>點選替代做法</strong>（鍵盤和觸控也能完成）。</li>
 <li>按鈕與圖示要有 <code>aria-label</code>；焦點順序合理（Web 介面規範）。</li>
@@ -112,7 +112,8 @@ li{margin:3px 0}
 <tr><td>10</td><td>看到異常紅旗，處理它</td><td>S-06</td><td>AC-S06-1、AC-S06-2、AC-S06-3、AC-S06-4</td></tr>
 <tr><td>11</td><td>撤銷憑證或刪名</td><td>S-07</td><td>AC-S07-4、AC-S07-5、AC-S07-6</td></tr>
 <tr><td>12</td><td>看關係圖、事件紀錄、參數</td><td>S-08、S-09、S-10</td><td>AC-S08-1、AC-S09-2、AC-S10-1、AC-S10-2</td></tr>
-<tr><td>13</td><td>掛上一個新模組：建名綁憑證 → 拿掛載指示 → 看掛載進度 → 指定小名單</td><td>S-11</td><td>AC-S11-1、AC-S11-3、AC-S11-4、AC-S11-5、AC-S11-8</td></tr>
+<tr><td>13</td><td>掛上一個新模組：建名（Panel 自動產生憑證）→ 拿掛載指示並複製只顯示一次的憑證 → 看掛載進度 → 指定小名單</td><td>S-11</td><td>AC-S11-1、AC-S11-3、AC-S11-4、AC-S11-5、AC-S11-8</td></tr>
+<tr><td>14</td><td>憑證遺失，重發一組（舊的作廢）</td><td>S-11、S-07</td><td>AC-S11-9、AC-S11-10</td></tr>
 </tbody></table>
 <blockquote><p>前 12 步是依「對接完整性」審核時的使用者操作順序整理；第 13 步是擁有者 2026-12-09 21:38 同意新增的「掛載新模組」，每步一定有畫面、有驗收條件（第 16 節有自動核對）。</p></blockquote>
 <hr>
@@ -464,13 +465,13 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 +------------------------------------------+
 | 名稱      [____________]                  |
 | 模組類型  [ pm v ]                         |
-| 憑證      [____________]  （不會再顯示）    |
+| 憑證      （由 Panel 自動產生，建立成功後顯示一次）|
 |                         [取消] [建立]      |
 +------------------------------------------+</code></pre>
 <p><strong>元件</strong></p>
 <ul>
-<li>名稱表：名稱、類型、憑證狀態（有效、已撤銷）、是否已註冊（對照總名單）、建立時間、操作。<strong>不顯示憑證本身</strong>（NFR-03）。</li>
-<li>新增名稱視窗：名稱、模組類型（下拉，選項以交握的 ModuleType 為準，含 pm、language_model_laptop、srs_v_model，SRS FR-19）、憑證（密碼欄）。建立者欄位（created_by）自動帶登入的使用者名稱。</li>
+<li>名稱表：名稱、類型、憑證狀態（有效、已撤銷）、是否已註冊（對照總名單）、建立時間、操作。列表<strong>不顯示憑證本身</strong>；憑證只在建立或重發成功當下顯示一次（第 1.5 節）。操作欄另有 [重發憑證]（operator 以上，流程同 S-11 第 2 步；交握側介面缺，G-20）。</li>
+<li>新增名稱視窗：名稱、模組類型（下拉，選項以交握的 ModuleType 為準，含 pm、language_model_laptop、srs_v_model，SRS FR-19）、憑證由 Panel 自動產生，不由人輸入（擁有者 2026-12-09 22:53 定案，同 S-11 第 1 步）。建立者欄位（created_by）自動帶登入的使用者名稱。</li>
 <li>撤銷與刪名的確認視窗。</li>
 </ul>
 <p><strong>操作</strong>（介面欄就是背後介面）</p>
@@ -485,7 +486,7 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <p><strong>背後介面</strong>：GET /api/names（G-6）、POST /api/names、DELETE /api/names/{name}/credential、DELETE /api/names/{name}（01.01 第 4.1、4.2 節）。</p>
 <p>規則：</p>
 <ul>
-<li>建立成功後，憑證欄清空，畫面與紀錄都不再出現憑證。</li>
+<li>建立成功後，憑證只顯示一次供複製，要按「我已複製」才收起；之後不再顯示，紀錄裡也不出現（同 S-11）。</li>
 <li>撤銷或刪名成功後，重新讀名稱清單和總名單。</li>
 <li><strong>名稱清單的來源只有交握</strong>（GET /api/names）。不存在瀏覽器暫存當備援，避免和交握不一致。</li>
 <li>刪名或撤銷不發 SSE 事件（G-7），所以操作後 Panel 要主動重讀；其他分頁開著時要靠每 10 秒更新。</li>
@@ -507,7 +508,7 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <ul>
 <li>AC-S07-1：新增名稱成功，名稱清單立刻多一列；重新整理頁面後這一列還在（從 GET /api/names 讀回）。</li>
 <li>AC-S07-2：同名再建，顯示 NAME_EXISTS 的白話提示，原名稱憑證不變。</li>
-<li>AC-S07-3：整個操作過程中，憑證不出現在畫面、網址、瀏覽器主控台和事件紀錄裡。</li>
+<li>AC-S07-3：憑證只在建立成功當下顯示一次；離開該畫面後、網址、瀏覽器主控台和事件紀錄裡都找不到憑證。</li>
 <li>AC-S07-4：撤銷憑證前出現確認視窗；撤銷後該列顯示「已撤銷」，這個名稱再註冊得到 NAME_REVOKED。</li>
 <li>AC-S07-5：刪名的確認視窗寫出受影響的小名單數，並要求輸入名稱。</li>
 <li>AC-S07-6：刪名後，其他模組小名單上這個名稱<strong>沒有被自動移除</strong>；等該模組下次點名才出現紅旗（S-06）。</li>
@@ -677,13 +678,17 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 | 第 1 步 建名與綁憑證                                                |
 |   名稱      [____________]                                          |
 |   模組類型  [ pm v ]                                                |
-|   憑證      ●●●●●●●●●●  [產生]   （不在畫面顯示）              |
+|   憑證      （由 Panel 自動產生，建立成功後顯示一次）            |
 |                                        [取消]  [建立名稱]           |
 +--------------------------------------------------------------------+
 | 第 2 步 掛載指示                                          [複製]    |
 |   掛載包網址：https://handshake.chargeme.com.tw/api/mount-bundle?name=alpha |
 |   憑證環境變數：HANDSHAKE_CREDENTIAL                                 |
-|   Cloudflare Access 服務憑證：放在模組自己的環境變數（不進 repo）    |
+|   CF Access 服務憑證環境變數：CF_ACCESS_CLIENT_ID /                  |
+|                               CF_ACCESS_CLIENT_SECRET                |
+|   ── 交握憑證（只顯示這一次）─────────────────────────────  |
+|   HANDSHAKE_CREDENTIAL = &lt;Panel 自動產生的憑證&gt;   [複製憑證]        |
+|   [ 我已複製 ]   （按下後收起，之後不可再看；遺失請重發）             |
 |   把這段交給模組或 Cursor 執行五步掛載（SRS FR-17）                  |
 +--------------------------------------------------------------------+
 | 第 3 步 掛載進度                                                    |
@@ -696,25 +701,38 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <p><strong>元件</strong></p>
 <ul>
 <li>步驟條：四步，已完成打勾，目前這步高亮。</li>
-<li>第 1 步：名稱欄、類型下拉（選項以交握的 ModuleType 為準，01.01 第 4.1 節）、憑證欄（遮蔽）加 [產生] 按鈕、[建立名稱]。</li>
-<li>第 2 步：指示文字區、[複製] 按鈕。</li>
+<li>第 1 步：名稱欄、類型下拉（選項以交握的 ModuleType 為準，01.01 第 4.1 節）、[建立名稱]。沒有憑證輸入欄，憑證由 Panel 自動產生。</li>
+<li>第 2 步：指示文字區、[複製] 按鈕、憑證顯示區（只顯示一次）、[複製憑證]、[我已複製]、[重發憑證]。</li>
 <li>第 3 步：三個進度節點；失敗時紅色區塊顯示原因碼與白話。</li>
 <li>第 4 步：[前往小名單指派] 按鈕。</li>
 </ul>
 <p><strong>各步規則</strong></p>
 <p>第 1 步：建名與綁憑證</p>
 <ul>
-<li>憑證由誰產生：交握的 POST /api/names 要呼叫者帶 credential（<code>api/server.py</code> <code>create_name</code>），交握不自己產生。<strong>依授權代定、擁有者可翻案</strong>：Panel 用瀏覽器的安全亂數產生憑證，送給交握綁定；<strong>憑證不在畫面顯示</strong>（第 1.5 節：憑證永遠不顯示），也不寫進紀錄、網址、瀏覽器主控台（SRS NFR-03）。<strong>要注意的限制</strong>：Panel 產生的憑證如果不顯示，擁有者沒辦法把它交給模組。做法（依授權代定、擁有者可翻案）：憑證由擁有者自己決定並輸入，同時由擁有者把它放進模組的環境變數 <code>HANDSHAKE_CREDENTIAL</code>；Panel 只負責送給交握綁定，不保存、不顯示。</li>
-<li>兩種「憑證」要分清楚：①<strong>交握憑證</strong>：綁在名稱上，模組從環境變數 <code>HANDSHAKE_CREDENTIAL</code> 讀（掛載規格.md 第 34 行）；②<strong>Cloudflare Access 服務憑證（service token）</strong>：每個模組一組，用來通過 handshake.chargeme.com.tw 前面的 Access（擁有者 2026-12-09 21:36 定案）。②<strong>不是</strong>由 Panel 或交握產生，也不經過建名介面；它在 Cloudflare 那邊建立，放在模組自己的環境變數。它的環境變數名稱<strong>待定義</strong>（交握文件沒有寫）。</li>
+<li><strong>擁有者 2026-12-09 22:53 定案</strong>：新模組的憑證由 <strong>Panel 自動產生強憑證</strong>，只在建立當下顯示一次供複製，之後不再顯示；遺失就重發一組（舊的作廢）。</li>
+<li>交握的 POST /api/names 要呼叫者帶 credential（<code>api/server.py</code> <code>create_name</code>），交握不自己產生。所以由 Panel 產生後，隨建名請求送給交握綁定。</li>
+<li>產生方式：用瀏覽器的安全亂數（<code>crypto.getRandomValues</code>）。「強」的長度與字元集交握文件沒有規定，<strong>待定義</strong>；(建議) 至少 32 個隨機位元組，用十六進位或 base64url 表示。</li>
+<li>顯示位置：建立成功後進入第 2 步，在第 2 步的憑證顯示區顯示一次（見下）。</li>
+<li>先前寫的「憑證由擁有者自己決定並輸入」已作廢，改為本條。</li>
+<li>兩種「憑證」要分清楚：①<strong>交握憑證</strong>：綁在名稱上，模組從環境變數 <code>HANDSHAKE_CREDENTIAL</code> 讀（掛載規格.md 第 34 行）；②<strong>Cloudflare Access 服務憑證（service token）</strong>：每個模組一組，用來通過 handshake.chargeme.com.tw 前面的 Access（擁有者 2026-12-09 21:36 定案）。②<strong>不是</strong>由 Panel 或交握產生，也不經過建名介面；它在 Cloudflare 那邊建立，放在模組自己的環境變數。它的環境變數名稱<strong>依授權定案、擁有者可翻案</strong>：<code>CF_ACCESS_CLIENT_ID</code> 和 <code>CF_ACCESS_CLIENT_SECRET</code>（對應 Cloudflare 官方的請求標頭 CF-Access-Client-Id、CF-Access-Client-Secret）。</li>
 <li>權限：建名是寫入，要 <strong>operator</strong> 以上（01.01 第 6.1 節）。viewer 看得到畫面，[建立名稱] 不可按。</li>
 </ul>
 <p>第 2 步：掛載指示</p>
 <ul>
 <li>內容：掛載包網址 <code>https://handshake.chargeme.com.tw/api/mount-bundle?name=&lt;名稱&gt;</code>、憑證環境變數名稱 <code>HANDSHAKE_CREDENTIAL</code>、提醒「Cloudflare Access 服務憑證放在模組自己的環境變數」。</li>
-<li><strong>不含秘密值</strong>：指示裡只有網址和環境變數名稱。</li>
+<li>可複製的指示文字只有網址和環境變數名稱，<strong>不含秘密值</strong>。憑證另外放在下面的「只顯示一次」區塊，用 [複製憑證] 單獨複製。</li>
+<li><strong>顯示一次（擁有者 2026-12-09 22:53 定案）</strong>：</li>
+</ul>
+<p>  - 憑證只在建立成功後的這一次顯示；按 [我已複製] 後收起。   - 離開這個頁面（切分頁、重新整理、關閉）後不可再看。Panel 不把憑證存進瀏覽器暫存、網址或紀錄。   - 沒按「我已複製」就離開，也一樣不能再看，只能重發。</p>
+<ul>
+<li><strong>重發憑證</strong>：</li>
+</ul>
+<p>  - 入口：第 2 步的 [重發憑證]，以及名稱管理（S-07）每一列的 [重發憑證]。   - 流程：按 [重發憑證] → 確認視窗「重發後舊憑證立刻作廢，模組要用新憑證才能註冊和送心跳；確定重發？」→ 確定 → Panel 自動產生新的強憑證 → 顯示一次，附 [複製憑證] 和 [我已複製]。   - 權限：<strong>operator 以上</strong>；viewer 看不到或不可按。   - 交握側：目前<strong>沒有「重發憑證」介面</strong>。DELETE /api/names/{name}/credential 是撤銷，撤銷後名稱保留但標記已撤銷，再註冊回 NAME_REVOKED；同一個名稱也不能再建（NAME_EXISTS）（<code>core/registry.py</code> <code>create_name</code>、<code>revoke_name</code>）。所以「舊的作廢、換新的、名稱不變」要交握新增介面（01.01 第 9 章 G-20）。</p>
+<ul>
 <li>網址裡的主機用交握子網域 handshake.chargeme.com.tw；Tunnel 尚未上線前，模組從外部拿不到，只能在同一台機器用本機位址（01.01 第 6 章）。</li>
 <li>GET /api/mount-bundle 交握還沒實作（SRS FR-16 已定案，程式沒有；G-18），所以在那之前這個網址會回 404。畫面在指示下方小字「交握尚未提供掛載包」。</li>
 </ul>
+<p><strong>相關定案（同步）</strong>：北極星缺口 B-22 已定為「已註冊成員之間的訊息經交握轉送」；防搶註冊保護（5 分鐘內被迫重新註冊超過 3 次就停）保留。兩者都是擁有者已定案，依本次指示同步（01.01 第 10 章第 15、16 項）。S-11 的掛載進度不受影響；模組若因防搶註冊保護停下來，會停止心跳，之後在第 3 步或模組總表顯示為離線。</p>
 <p>第 3 步：掛載進度</p>
 <ul>
 <li>三個節點的依據：</li>
@@ -739,7 +757,7 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 </ul>
 <p><strong>操作</strong>：按導覽的「掛載」入口 → 依步驟 1 到 4 操作。</p>
 <p><strong>背後介面</strong>：POST /api/names（已有）；GET /api/mount-bundle?name=（缺，G-18）；GET /api/modules/{name}（已有，只回已確認的模組）；SSE GET /api/events（部分，G-9）；contacts 路由（缺，G-1）。見 01.01 第 9 章。</p>
-<p><strong>權限</strong>：第 1 步建名要 operator 以上；第 2、3 步只讀，viewer 可看；第 4 步進 S-05 後的指定要 operator 以上。</p>
+<p><strong>權限</strong>：第 1 步建名、重發憑證要 operator 以上；第 2、3 步只讀，viewer 可看；第 4 步進 S-05 後的指定要 operator 以上。</p>
 <p><strong>錯誤與空狀態</strong></p>
 <table>
 <thead><tr><th>情況</th><th>看到什麼</th></tr></thead>
@@ -758,12 +776,14 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <ul>
 <li>AC-S11-1：operator 填名稱與類型、按 [建立名稱]，交握收到 POST /api/names；成功後進入第 2 步。</li>
 <li>AC-S11-2：viewer 登入時，[建立名稱] 不可按。</li>
-<li>AC-S11-3：建立成功後，畫面、網址、事件紀錄、瀏覽器主控台都找不到憑證。</li>
-<li>AC-S11-4：第 2 步的指示含掛載包網址（帶這個名稱）與環境變數名稱 HANDSHAKE_CREDENTIAL，按 [複製] 後剪貼簿內容和畫面一致，且不含任何秘密值。</li>
+<li>AC-S11-3：建立成功後，第 2 步顯示 Panel 自動產生的憑證一次；按 [我已複製] 後收起。離開頁面再回來、重新整理、看網址、事件紀錄或瀏覽器主控台，都找不到憑證。</li>
+<li>AC-S11-4：第 2 步的指示含掛載包網址（帶這個名稱）、環境變數名稱 HANDSHAKE_CREDENTIAL、CF_ACCESS_CLIENT_ID、CF_ACCESS_CLIENT_SECRET；按 [複製] 後剪貼簿內容和指示文字一致，且不含憑證本身。</li>
 <li>AC-S11-5：模組註冊成功，第 3 步從「未註冊」變「註冊成功」；模組送第一次心跳後變「收到第一次心跳」。</li>
 <li>AC-S11-6：模組用錯的憑證或沒預建的名稱註冊，第 3 步標紅並顯示 reason（NAME_NOT_FOUND 等四種之一）。</li>
 <li>AC-S11-7：註冊後 30 秒內沒有第一次心跳，畫面進度退回「未註冊」並顯示作廢原因。</li>
 <li>AC-S11-8：第 3 步到「收到第一次心跳」後，[前往小名單指派] 可按，開啟 S-05 且擁有者預選為這個新模組；在那之前不可按。</li>
+<li>AC-S11-9：按 [重發憑證] 並確認後，顯示一組新憑證一次；舊憑證不能再註冊；名稱不變。</li>
+<li>AC-S11-10：viewer 登入時，[重發憑證] 不可按。</li>
 </ul>
 <hr>
 <h2>15. 自動 tick 與更新頻率</h2>
@@ -796,9 +816,9 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <tr><td>S-08 關係圖</td><td>3</td><td>AC-S08-1、AC-S08-2、AC-S08-3</td></tr>
 <tr><td>S-09 事件紀錄</td><td>5</td><td>AC-S09-1、AC-S09-2、AC-S09-3、AC-S09-4、AC-S09-5</td></tr>
 <tr><td>S-10 參數設定</td><td>3</td><td>AC-S10-1、AC-S10-2、AC-S10-3</td></tr>
-<tr><td>S-11 新增模組（掛載引導）</td><td>8</td><td>AC-S11-1、AC-S11-2、AC-S11-3、AC-S11-4、AC-S11-5、AC-S11-6、AC-S11-7、AC-S11-8</td></tr>
+<tr><td>S-11 新增模組（掛載引導）</td><td>10</td><td>AC-S11-1、AC-S11-2、AC-S11-3、AC-S11-4、AC-S11-5、AC-S11-6、AC-S11-7、AC-S11-8、AC-S11-9、AC-S11-10</td></tr>
 <tr><td>第 15 節 自動 tick</td><td>3</td><td>AC-T14-1、AC-T14-2、AC-T14-3</td></tr>
-<tr><td>合計</td><td>65</td><td></td></tr>
+<tr><td>合計</td><td>67</td><td></td></tr>
 </tbody></table>
 <p>操作步驟對照（第 2.2 節）引用的每一條驗收條件，都必須在各畫面章節出現；每一步至少有一個畫面和一條驗收條件。</p>
 <hr>
@@ -825,6 +845,10 @@ Panel（單一網站，三個入口：掛載、儀表板、狀態）
 <tr><td>16</td><td>第一位管理員怎麼產生</td><td>用環境變數指定允許的 Google Email 當初始 admin</td><td>依授權代定、擁有者可翻案</td></tr>
 <tr><td>17</td><td>交握和 Panel 放同一台還是兩台</td><td>同一台 e2-micro，共用 Tunnel</td><td><strong>擁有者已定案（2026-12-09 21:41）</strong></td></tr>
 <tr><td>18</td><td>部署何時恢復</td><td>等 P0 Task 全過後恢復</td><td><strong>擁有者已定案（2026-12-09 21:41）</strong></td></tr>
+<tr><td>19</td><td>新模組的憑證由誰產生、能不能顯示</td><td>Panel 自動產生強憑證，只在建立當下顯示一次供複製，之後不再顯示；遺失就重發一組（舊的作廢）。先前「憑證由擁有者自己輸入」的寫法作廢</td><td><strong>擁有者已定案（2026-12-09 22:53）</strong></td></tr>
+<tr><td>20</td><td>Cloudflare Access 服務憑證的環境變數名稱</td><td><code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code></td><td>依授權定案、擁有者可翻案</td></tr>
+<tr><td>21</td><td>北極星缺口 B-22：成員之間的訊息是否經交握轉送</td><td>已註冊成員之間的訊息經交握轉送</td><td><strong>擁有者已定案</strong>（依本次指示同步；交握 repo 的決策盤點目前仍列為建議，尚未同步）</td></tr>
+<tr><td>22</td><td>防搶註冊保護（5 分鐘內被迫重新註冊超過 3 次就停）</td><td>保留</td><td><strong>擁有者已定案</strong>（同上）</td></tr>
 </tbody></table>
 </body>
 </html>
