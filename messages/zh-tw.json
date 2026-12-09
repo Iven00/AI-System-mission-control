@@ -43,7 +43,7 @@
     "loginFailed": "登入失敗",
     "enterUsername": "輸入使用者名稱",
     "enterPassword": "輸入密碼",
-    "orchestrationTagline": "OpenClaw 代理編排",
+    "orchestrationTagline": "Mission Control 任務編排",
     "accessRequestSubmitted": "存取請求已提交",
     "accessRequestDescription": "您的請求已傳送給管理員審核。審核通過後即可登入。",
     "tryAgain": "重試",

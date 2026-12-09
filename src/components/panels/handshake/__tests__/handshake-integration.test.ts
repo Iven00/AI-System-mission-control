@@ -294,20 +294,6 @@ describe('交握模組整合測試（直接對真實伺服器）', () => {
     })
   })
 
-  describe('V06: 小清單增刪反映在關係圖', () => {
-    it('BLOCKED: 需要完整模組註冊流程才能測試小清單', () => {
-      // 小清單需要先有已註冊且已確認的模組
-      // 目前測試環境無法完成完整註冊流程（需要心跳確認）
-      expect(TRACEABILITY_MATRIX.V06.status).toBe('BLOCKED')
-    })
-  })
-
-  describe('V07: 連線通訊量與失敗數與 log 一致', () => {
-    it('BLOCKED: GET /api/stats/communications 後端尚未提供', () => {
-      expect(TRACEABILITY_MATRIX.V07.status).toBe('BLOCKED')
-      expect(TRACEABILITY_MATRIX.V07.reason).toContain('stats/communications')
-    })
-  })
 
   describe('V08: 詳細頁與 log 一致', () => {
     it('查詢不存在的模組應返回 NOT_FOUND', async () => {
@@ -392,12 +378,6 @@ describe('交握模組整合測試（直接對真實伺服器）', () => {
     })
   })
 
-  describe('V11: 分析報告一鍵採用', () => {
-    it('BLOCKED: GET /api/analysis/latest 後端尚未提供', () => {
-      expect(TRACEABILITY_MATRIX.V11.status).toBe('BLOCKED')
-      expect(TRACEABILITY_MATRIX.V11.reason).toContain('analysis/latest')
-    })
-  })
 
   describe('V12: 面板與交握斷線時顯示斷線', () => {
     it('健康檢查端點應正常回應', async () => {
@@ -613,11 +593,6 @@ describe('交握模組整合測試（直接對真實伺服器）', () => {
       })
     })
 
-    describe('套用建議按鈕', () => {
-      it('BLOCKED: GET /api/analysis/latest 後端尚未提供，無建議可套用', () => {
-        expect(TRACEABILITY_MATRIX.V11.status).toBe('BLOCKED')
-      })
-    })
   })
 })
 

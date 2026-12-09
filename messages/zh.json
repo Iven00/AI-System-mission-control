@@ -43,7 +43,7 @@
     "loginFailed": "登录失败",
     "enterUsername": "输入用户名",
     "enterPassword": "输入密码",
-    "orchestrationTagline": "OpenClaw 智能体编排",
+    "orchestrationTagline": "Mission Control 任務編排",
     "accessRequestSubmitted": "访问请求已提交",
     "accessRequestDescription": "您的请求已发送给管理员审核。审核通过后即可登录。",
     "tryAgain": "重试",
