@@ -173,18 +173,18 @@ export function ModuleDetailModal({ module, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
+        className="bg-card border border-border rounded-lg shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
-              className={`h-3 w-3 rounded-full ${statusColors[module.status]}`}
+              className={`w-3 h-3 rounded-full ${statusColors[module.status]}`}
             />
             <div>
               <h2 className="text-lg font-semibold text-foreground">
@@ -206,7 +206,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab
                   ? 'border-primary text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -233,7 +233,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                       {module.capabilities.map((cap) => (
                         <span
                           key={cap}
-                          className="rounded bg-surface-2 px-2 py-0.5 text-xs text-muted-foreground"
+                          className="px-2 py-0.5 rounded bg-surface-2 text-muted-foreground text-xs"
                         >
                           {cap}
                         </span>
@@ -252,7 +252,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                       {module.channels.map((ch) => (
                         <span
                           key={ch}
-                          className="rounded bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-400"
+                          className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-xs"
                         >
                           {ch}
                         </span>
@@ -279,7 +279,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
               {contactsUnavailable && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-200"
+                  className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm"
                 >
                   交握尚未提供小名單功能
                 </div>
@@ -288,23 +288,26 @@ export function ModuleDetailModal({ module, onClose }: Props) {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+                  className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm"
                 >
                   {error}
                 </div>
               )}
 
               {notice && (
-                <div role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-400">
+                <div
+                  role="status"
+                  className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm"
+                >
                   {notice}
                 </div>
               )}
 
               <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-[12rem] flex-1">
+                <div className="flex-1 min-w-[12rem]">
                   <label
                     htmlFor="module-contacts-roster-search"
-                    className="mb-1 block text-xs text-muted-foreground"
+                    className="block text-xs text-muted-foreground mb-1"
                   >
                     從總名單加入
                   </label>
@@ -315,14 +318,14 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                     onChange={(e) => setRosterQuery(e.target.value)}
                     placeholder="搜尋總名單…"
                     disabled={!operable || contactsUnavailable || busy}
-                    className="mb-2 h-9 w-full rounded-lg border border-border bg-surface-1 px-3 text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
+                    className="w-full mb-2 px-3 py-1.5 h-9 bg-surface-1 border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:border-primary/50 focus:outline-none"
                   />
                   <select
                     id="module-contacts-roster-pick"
                     value={rosterPick}
                     onChange={(e) => setRosterPick(e.target.value)}
                     disabled={!operable || contactsUnavailable || busy}
-                    className="h-9 w-full rounded-lg border border-border bg-surface-1 px-3 text-sm text-foreground"
+                    className="w-full h-9 px-3 bg-surface-1 border border-border rounded-lg text-sm text-foreground"
                   >
                     <option value="">選擇名稱…</option>
                     {rosterOptions.map((m) => (
@@ -352,11 +355,11 @@ export function ModuleDetailModal({ module, onClose }: Props) {
               </div>
 
               {loading ? (
-                <div className="py-8 text-center text-muted-foreground">
+                <div className="text-center py-8 text-muted-foreground">
                   載入中...
                 </div>
               ) : moduleContacts.length === 0 ? (
-                <div className="py-8 text-center text-muted-foreground/60">
+                <div className="text-center py-8 text-muted-foreground/60">
                   小清單是空的
                 </div>
               ) : (
@@ -364,11 +367,11 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                   {moduleContacts.map((contact) => (
                     <div
                       key={contact.name}
-                      className="flex items-center justify-between rounded-lg bg-surface-1 p-3"
+                      className="flex items-center justify-between p-3 rounded-lg bg-surface-1"
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`h-2 w-2 rounded-full ${
+                          className={`w-2 h-2 rounded-full ${
                             statusColors[contact.status]
                           }`}
                         />
@@ -387,7 +390,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
                       <Button
                         size="xs"
                         variant="ghost"
-                        className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                        className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                         disabled={!operable || contactsUnavailable || busy}
                         onClick={() => setConfirmRemove(contact.name)}
                       >
@@ -401,7 +404,7 @@ export function ModuleDetailModal({ module, onClose }: Props) {
           )}
 
           {activeTab === 'stats' && (
-            <div className="py-8 text-center text-muted-foreground/60">
+            <div className="text-center py-8 text-muted-foreground/60">
               後端尚未提供
             </div>
           )}
@@ -410,22 +413,25 @@ export function ModuleDetailModal({ module, onClose }: Props) {
 
       {confirmRemove && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setConfirmRemove(null)}
+          className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4"
+          onClick={(e) => {
+            e.stopPropagation()
+            setConfirmRemove(null)
+          }}
         >
           <div
-            className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl"
+            className="bg-card border border-border rounded-lg shadow-xl max-w-md w-full p-5"
             onClick={(e) => e.stopPropagation()}
             role="alertdialog"
             aria-labelledby="module-remove-title"
           >
             <h3
               id="module-remove-title"
-              className="mb-2 text-base font-semibold text-foreground"
+              className="text-base font-semibold text-foreground mb-2"
             >
               確認移除
             </h3>
-            <p className="mb-4 text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground mb-4">
               從 {module.name} 的小名單移除 {confirmRemove}？不會刪除{' '}
               {confirmRemove} 這個名稱
             </p>

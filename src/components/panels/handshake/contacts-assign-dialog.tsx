@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useHandshakeStore } from '@/store/handshake-store'
 import { useMissionControl } from '@/store'
 import {
   listContacts,
+  listModules,
   addContact,
   removeContact,
   HandshakeApiError,
@@ -54,7 +55,7 @@ function isContactsRouteMissing(err: unknown): boolean {
  * reason 固定 manual。擋自己加自己（Panel 端暫時保護；交握 TI-2.5.2 之後才擋）。
  */
 export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
-  const { modules, contacts, setContacts } = useHandshakeStore()
+  const { modules, contacts, setContacts, setModules } = useHandshakeStore()
   const currentUser = useMissionControl((s) => s.currentUser)
   const operable = canOperate(currentUser?.role)
 
@@ -73,6 +74,10 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
   const [pendingReassign, setPendingReassign] = useState<PendingReassign | null>(null)
   const [loadingOwner, setLoadingOwner] = useState(false)
 
+  /** 只在「關→開」或 initialOwner 變更時初始化；modules 每 10 秒換參考不得重設 */
+  const wasOpenRef = useRef(false)
+  const prevInitialOwnerRef = useRef(initialOwner)
+
   const ownerContacts: ContactEntry[] = useMemo(
     () => (owner ? contacts[owner] || [] : []),
     [owner, contacts]
@@ -81,6 +86,15 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
     () => new Set(ownerContacts.map((c) => c.name)),
     [ownerContacts]
   )
+
+  const refreshRosterModules = useCallback(async () => {
+    try {
+      const res = await listModules()
+      setModules(res.entries || [], res.registry_version || 0)
+    } catch {
+      // 總名單重讀失敗時維持現況
+    }
+  }, [setModules])
 
   const refreshOwnerContacts = useCallback(
     async (ownerName: string) => {
@@ -104,7 +118,15 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
   )
 
   useEffect(() => {
+    const openedNow = open && !wasOpenRef.current
+    const initialOwnerChanged =
+      open && initialOwner !== prevInitialOwnerRef.current
+    wasOpenRef.current = open
+    prevInitialOwnerRef.current = initialOwner
+
     if (!open) return
+    if (!openedNow && !initialOwnerChanged) return
+
     const preferred =
       initialOwner && modules.some((m) => m.name === initialOwner)
         ? initialOwner
@@ -120,7 +142,9 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
     setReassignPick('')
     setPendingReassign(null)
     setContactsUnavailable(false)
-  }, [open, initialOwner, modules])
+    // modules 僅在開窗當下讀取偏好擁有者；之後 modules 參考變化不得重跑初始化
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 刻意忽略 modules 參考變化（B2）
+  }, [open, initialOwner])
 
   useEffect(() => {
     if (!open || !owner) return
@@ -171,6 +195,7 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
       if (res && res.ok === false) {
         if (res.error === 'CONTACT_NOT_FOUND') {
           setError('這個名稱已不在總名單')
+          await refreshRosterModules()
         } else {
           setError(res.error || '新增失敗')
         }
@@ -274,6 +299,9 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
             ? `舊名稱已移除，新名稱還沒加入（這個名稱已不在總名單）`
             : `舊名稱已移除，新名稱還沒加入（${addRes.error || '新增失敗'}）`
         )
+        if (addRes.error === 'CONTACT_NOT_FOUND') {
+          await refreshRosterModules()
+        }
         await refreshOwnerContacts(owner)
         return
       }
@@ -315,6 +343,9 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
             ? '舊名稱已移除，新名稱還沒加入（這個名稱已不在總名單）'
             : `舊名稱已移除，新名稱還沒加入（${addRes.error || '新增失敗'}）`
         )
+        if (addRes.error === 'CONTACT_NOT_FOUND') {
+          await refreshRosterModules()
+        }
         await refreshOwnerContacts(o)
         return
       }
@@ -382,7 +413,11 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={(e) => {
+        // 嵌在模組詳細時避免點背景連詳細頁一起關
+        e.stopPropagation()
+        onClose()
+      }}
       data-testid="contacts-assign-dialog"
     >
       <div
