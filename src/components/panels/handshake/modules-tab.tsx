@@ -2,9 +2,11 @@
 
 import { useState, useMemo } from 'react'
 import { useHandshakeStore } from '@/store/handshake-store'
+import { useMissionControl } from '@/store'
 import { Button } from '@/components/ui/button'
 import type { ConnectionStatus, ModuleType, ModuleEntry } from '@/lib/handshake-types'
 import { ModuleDetailModal } from './module-detail-modal'
+import { ContactsAssignDialog, canOperate } from './contacts-assign-dialog'
 
 const statusConfig: Record<ConnectionStatus, { dot: string; badge: string; label: string }> = {
   ONLINE: { dot: 'bg-emerald-500', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', label: '上線' },
@@ -23,12 +25,15 @@ const typeLabels: Record<ModuleType, string> = {
 export function HandshakeModulesTab() {
   const { modules, selectedModule, setSelectedModule, registryVersion } =
     useHandshakeStore()
+  const currentUser = useMissionControl((s) => s.currentUser)
+  const operable = canOperate(currentUser?.role)
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<ConnectionStatus | 'all'>('all')
   const [typeFilter, setTypeFilter] = useState<ModuleType | 'all'>('all')
   const [sortBy, setSortBy] = useState<'name' | 'status' | 'type' | 'last_heartbeat'>('name')
   const [sortAsc, setSortAsc] = useState(true)
+  const [assignOpen, setAssignOpen] = useState(false)
 
   const filteredModules = useMemo(() => {
     let result = [...modules]
@@ -150,9 +155,25 @@ export function HandshakeModulesTab() {
           </div>
         </div>
 
-        <output className="tabular-nums text-xs text-muted-foreground">
-          {filteredModules.length} / {modules.length} 個模組
-        </output>
+        <div className="flex items-center gap-3">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setAssignOpen(true)}
+            title={
+              operable
+                ? '開啟小名單指派'
+                : 'viewer 可檢視；拖曳與寫入按鈕會停用'
+            }
+            data-testid="open-contacts-assign"
+          >
+            小名單指派
+          </Button>
+          <output className="tabular-nums text-xs text-muted-foreground">
+            {filteredModules.length} / {modules.length} 個模組
+            {registryVersion > 0 ? ` · v${registryVersion}` : ''}
+          </output>
+        </div>
       </div>
 
       {/* 內容區 */}
@@ -292,6 +313,12 @@ export function HandshakeModulesTab() {
           onClose={() => setSelectedModule(null)}
         />
       )}
+
+      <ContactsAssignDialog
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        initialOwner={selectedModule}
+      />
     </div>
   )
 }
