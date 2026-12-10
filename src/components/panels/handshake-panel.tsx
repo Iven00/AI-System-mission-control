@@ -13,10 +13,7 @@ import {
   createEventSource,
   HandshakeApiError,
 } from '@/lib/handshake-client'
-import {
-  adaptHandshakeEvent,
-  shouldRefreshModuleList,
-} from '@/lib/handshake-events'
+import { applyHandshakeSseEvent } from '@/lib/handshake-events'
 import { Button } from '@/components/ui/button'
 import { Loader } from '@/components/ui/loader'
 import { HandshakeOverviewTab } from './handshake/overview-tab'
@@ -232,21 +229,10 @@ export function HandshakePanel() {
   useEffect(() => {
     const cleanup = createEventSource(
       (event) => {
-        const adapted = adaptHandshakeEvent(event.data)
-        // 事件紀錄用轉接後的小寫名稱；不認得的也不丟棄
-        addEvent({
-          type: adapted.name,
-          data: {
-            ...adapted.payload,
-            _raw: adapted.raw,
-          },
-          timestamp: Date.now(),
+        const adapted = applyHandshakeSseEvent(event.data, {
+          onEvent: addEvent,
+          onModuleListRefresh: scheduleModuleListRefresh,
         })
-
-        // 會改變名單／狀態的交握事件：重新讀模組列表（不依賴不存在的 event.data.module）
-        if (shouldRefreshModuleList(adapted.name)) {
-          scheduleModuleListRefresh()
-        }
 
         // 既有 name.*／contact.* 分支保留（交握現況不送，見規格 12.1）
         switch (adapted.name) {

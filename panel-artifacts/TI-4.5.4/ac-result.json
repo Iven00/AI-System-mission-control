@@ -1,41 +1,36 @@
 {
   "ac": "AC-TI4.5.4-1",
   "timings_sec": [
-    1.45,
-    1.65,
-    1.45
+    2.83,
+    4.05,
+    4.25
   ],
-  "screenshots": {
-    "before_empty": "01-before-gamma-empty.png",
-    "after_first": "02-after-gamma-appeared.png",
-    "before_run1": "03-before-run1.png",
-    "after_run1": "04-after-run1.png"
-  },
+  "all_appeared": true,
   "runs": [
     {
-      "gamma": "gamma-1796928704320",
+      "gamma": "gamma-1796930718402-1",
       "appeared": true,
-      "elapsed_sec": 1.45,
-      "before": "01-before-gamma-1796928704320-2026-12-10T18-51-44-320Z.png",
-      "after": "02-after-gamma-1796928704320-2026-12-10T18-51-46-855Z.png",
+      "elapsed_sec": 2.83,
+      "before": "01-before-gamma-1796930718402-1-2026-12-10T19-25-24-125Z.png",
+      "after": "02-after-gamma-1796930718402-1-2026-12-10T19-25-27-013Z.png",
       "page_url": "http://127.0.0.1:3045/handshake",
       "auto_refresh_disabled": true
     },
     {
-      "gamma": "gamma-1796928714103",
+      "gamma": "gamma-1796930727095-2",
       "appeared": true,
-      "elapsed_sec": 1.65,
-      "before": "01-before-gamma-1796928714103-2026-12-10T18-51-54-103Z.png",
-      "after": "02-after-gamma-1796928714103-2026-12-10T18-51-56-826Z.png",
+      "elapsed_sec": 4.05,
+      "before": "01-before-gamma-1796930727095-2-2026-12-10T19-25-32-943Z.png",
+      "after": "02-after-gamma-1796930727095-2-2026-12-10T19-25-37-038Z.png",
       "page_url": "http://127.0.0.1:3045/handshake",
       "auto_refresh_disabled": true
     },
     {
-      "gamma": "gamma-1796928724322",
+      "gamma": "gamma-1796930737120-3",
       "appeared": true,
-      "elapsed_sec": 1.45,
-      "before": "01-before-gamma-1796928724322-2026-12-10T18-52-04-322Z.png",
-      "after": "02-after-gamma-1796928724322-2026-12-10T18-52-06-908Z.png",
+      "elapsed_sec": 4.25,
+      "before": "01-before-gamma-1796930737120-3-2026-12-10T19-25-42-807Z.png",
+      "after": "02-after-gamma-1796930737120-3-2026-12-10T19-25-47-101Z.png",
       "page_url": "http://127.0.0.1:3045/handshake",
       "auto_refresh_disabled": true
     }

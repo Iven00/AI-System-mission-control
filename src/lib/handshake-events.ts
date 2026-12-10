@@ -89,3 +89,37 @@ export function adaptHandshakeEvent(rawInput: unknown): AdaptedHandshakeEvent {
 export function shouldRefreshModuleList(eventName: string): boolean {
   return MODULE_LIST_REFRESH_EVENTS.has(eventName)
 }
+
+export interface HandshakeSseApplyHandlers {
+  /** 寫入事件紀錄（轉接後的小寫名稱） */
+  onEvent: (event: {
+    type: string
+    data: Record<string, unknown>
+    timestamp: number
+  }) => void
+  /** 名單／狀態變動時觸發（對應 Panel 的 scheduleModuleListRefresh） */
+  onModuleListRefresh: () => void
+}
+
+/**
+ * Panel SSE 接線：轉接 → 事件紀錄 → 必要時觸發名單重讀。
+ * handshake-panel.tsx 與此處共用，AC／破壞實驗依此斷言。
+ */
+export function applyHandshakeSseEvent(
+  raw: unknown,
+  handlers: HandshakeSseApplyHandlers
+): AdaptedHandshakeEvent {
+  const adapted = adaptHandshakeEvent(raw)
+  handlers.onEvent({
+    type: adapted.name,
+    data: {
+      ...adapted.payload,
+      _raw: adapted.raw,
+    },
+    timestamp: Date.now(),
+  })
+  if (shouldRefreshModuleList(adapted.name)) {
+    handlers.onModuleListRefresh()
+  }
+  return adapted
+}
