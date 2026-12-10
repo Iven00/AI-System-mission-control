@@ -146,6 +146,18 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 刻意忽略 modules 參考變化（B2）
   }, [open, initialOwner])
 
+  // 開窗當下 modules 仍空、之後才載入：只補擁有者，不清掉提示／pending
+  useEffect(() => {
+    if (!open) return
+    if (owner) return
+    if (modules.length === 0) return
+    const preferred =
+      initialOwner && modules.some((m) => m.name === initialOwner)
+        ? initialOwner
+        : modules[0]?.name || ''
+    if (preferred) setOwner(preferred)
+  }, [open, owner, modules, initialOwner])
+
   useEffect(() => {
     if (!open || !owner) return
     void refreshOwnerContacts(owner)
