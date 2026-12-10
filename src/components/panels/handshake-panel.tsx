@@ -13,6 +13,10 @@ import {
   createEventSource,
   HandshakeApiError,
 } from '@/lib/handshake-client'
+import {
+  adaptHandshakeEvent,
+  shouldRefreshModuleList,
+} from '@/lib/handshake-events'
 import { Button } from '@/components/ui/button'
 import { Loader } from '@/components/ui/loader'
 import { HandshakeOverviewTab } from './handshake/overview-tab'
@@ -60,6 +64,8 @@ export function HandshakePanel() {
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [connectionState, setConnectionState] = useState<ConnectionState>('checking')
   const healthCheckRef = useRef<NodeJS.Timeout | null>(null)
+  const listRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const fetchDataRef = useRef<() => Promise<void>>(async () => {})
 
   // 透過代理檢查交握模組健康狀態
   const checkHealth = useCallback(async (): Promise<boolean> => {
@@ -112,10 +118,21 @@ export function HandshakePanel() {
             console.warn('listModules failed:', err)
             return { entries: [], registry_version: 0 }
           }),
-          listNames().catch((err) => {
-            console.warn('listNames failed:', err)
-            return { names: [] }
-          }),
+          listNames()
+            .then((res) => {
+              // 交握現況回 { entries }；Panel 型別為 { names } — 兩邊都接受
+              const raw = res as { names?: unknown; entries?: unknown }
+              const names = Array.isArray(raw.names)
+                ? raw.names
+                : Array.isArray(raw.entries)
+                  ? raw.entries
+                  : []
+              return { names }
+            })
+            .catch((err) => {
+              console.warn('listNames failed:', err)
+              return { names: [] }
+            }),
           getParams().catch((err) => {
             console.warn('getParams failed:', err)
             return { params: {}, version: 0 }
@@ -185,67 +202,89 @@ export function HandshakePanel() {
     }
   }, [checkHealth, connected, setConnected, fetchData])
 
+  // 保持最新 fetchData，供 SSE debounce 呼叫
+  useEffect(() => {
+    fetchDataRef.current = fetchData
+  }, [fetchData])
+
   // 初始載入
   useEffect(() => {
     fetchData()
   }, [fetchData])
 
-  // 自動重新整理
+  // 自動重新整理（SSE 斷線時的備援；規格第 3 節）
   useEffect(() => {
     if (!autoRefresh || !connected) return
     const interval = setInterval(fetchData, 10000)
     return () => clearInterval(interval)
   }, [autoRefresh, connected, fetchData])
 
+  // 名單變動事件合併：1 秒內只重讀一次模組列表
+  const scheduleModuleListRefresh = useCallback(() => {
+    if (listRefreshTimerRef.current) return
+    listRefreshTimerRef.current = setTimeout(() => {
+      listRefreshTimerRef.current = null
+      void fetchDataRef.current()
+    }, 1000)
+  }, [])
+
   // SSE 事件訂閱
   useEffect(() => {
     const cleanup = createEventSource(
       (event) => {
+        const adapted = adaptHandshakeEvent(event.data)
+        // 事件紀錄用轉接後的小寫名稱；不認得的也不丟棄
         addEvent({
-          type: event.type,
-          data: event.data as Record<string, unknown>,
+          type: adapted.name,
+          data: {
+            ...adapted.payload,
+            _raw: adapted.raw,
+          },
           timestamp: Date.now(),
         })
 
-        // 根據事件類型更新狀態
-        switch (event.type) {
+        // 會改變名單／狀態的交握事件：重新讀模組列表（不依賴不存在的 event.data.module）
+        if (shouldRefreshModuleList(adapted.name)) {
+          scheduleModuleListRefresh()
+        }
+
+        // 既有 name.*／contact.* 分支保留（交握現況不送，見規格 12.1）
+        switch (adapted.name) {
           case 'module.registered':
           case 'module.status_changed':
-            if (event.data && typeof event.data === 'object' && 'module' in event.data) {
-              updateModule(event.data.module as Parameters<typeof updateModule>[0])
+            if (adapted.payload && 'module' in adapted.payload) {
+              updateModule(adapted.payload.module as Parameters<typeof updateModule>[0])
             }
             break
           case 'module.deregistered':
-            if (event.data && typeof event.data === 'object' && 'name' in event.data) {
-              removeModule(event.data.name as string)
+            if (adapted.payload && 'name' in adapted.payload) {
+              removeModule(adapted.payload.name as string)
             }
             break
           case 'name.created':
-            if (event.data && typeof event.data === 'object') {
-              addName(event.data as Parameters<typeof addName>[0])
-            }
+            addName(adapted.payload as unknown as Parameters<typeof addName>[0])
             break
           case 'name.deleted':
-            if (event.data && typeof event.data === 'object' && 'name' in event.data) {
-              removeName(event.data.name as string)
+            if (adapted.payload && 'name' in adapted.payload) {
+              removeName(adapted.payload.name as string)
             }
             break
           case 'name.credential_revoked':
-            if (event.data && typeof event.data === 'object' && 'name' in event.data) {
-              updateNameRevoked(event.data.name as string, true)
+            if (adapted.payload && 'name' in adapted.payload) {
+              updateNameRevoked(adapted.payload.name as string, true)
             }
             break
           case 'contact.added':
-            if (event.data && typeof event.data === 'object' && 'module' in event.data && 'contact' in event.data) {
+            if (adapted.payload && 'module' in adapted.payload && 'contact' in adapted.payload) {
               addContact(
-                event.data.module as string,
-                event.data.contact as Parameters<typeof addContact>[1]
+                adapted.payload.module as string,
+                adapted.payload.contact as Parameters<typeof addContact>[1]
               )
             }
             break
           case 'contact.removed':
-            if (event.data && typeof event.data === 'object' && 'module' in event.data && 'target' in event.data) {
-              removeContact(event.data.module as string, event.data.target as string)
+            if (adapted.payload && 'module' in adapted.payload && 'target' in adapted.payload) {
+              removeContact(adapted.payload.module as string, adapted.payload.target as string)
             }
             break
         }
@@ -264,7 +303,13 @@ export function HandshakePanel() {
       }
     )
 
-    return cleanup
+    return () => {
+      cleanup()
+      if (listRefreshTimerRef.current) {
+        clearTimeout(listRefreshTimerRef.current)
+        listRefreshTimerRef.current = null
+      }
+    }
   }, [
     addEvent,
     updateModule,
@@ -276,6 +321,7 @@ export function HandshakePanel() {
     removeContact,
     setConnected,
     fetchData,
+    scheduleModuleListRefresh,
   ])
 
   if (loading) {

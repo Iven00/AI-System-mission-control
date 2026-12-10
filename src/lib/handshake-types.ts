@@ -167,6 +167,21 @@ export interface HandshakeEvent {
 }
 
 export type HandshakeEventType =
+  // 交握 EventType 轉小寫後的鍵（見 handshake-events.ts）
+  | 'registered'
+  | 'registration_failed'
+  | 'instance_superseded'
+  | 'registration_expired'
+  | 'status_changed'
+  | 'heartbeat_received'
+  | 'heartbeat_missed'
+  | 'message_forwarded'
+  | 'message_failed'
+  | 'param_changed'
+  | 'contact_added'
+  | 'contact_removed'
+  | 'contact_updated'
+  // 既有 Panel 點號名稱（交握現況不送，保留相容）
   | 'module.registered'
   | 'module.deregistered'
   | 'module.status_changed'
