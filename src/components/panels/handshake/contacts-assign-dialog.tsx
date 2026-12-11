@@ -287,6 +287,7 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
     setReassignPick('')
     setPendingReassign(null)
 
+    let removedOld = false
     try {
       const delRes = (await removeContact(oldName, owner, REASON_MANUAL)) as {
         ok?: boolean
@@ -299,6 +300,7 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
         await refreshOwnerContacts(owner)
         return
       }
+      removedOld = true
 
       const addRes = (await addContact(owner, newName, REASON_MANUAL)) as {
         ok?: boolean
@@ -323,15 +325,27 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
         `已把 ${oldName} 改指定為 ${newName}（原因：${REASON_MANUAL}）`
       )
     } catch (err) {
-      setPendingReassign({ owner, oldName, newName })
-      if (isContactsRouteMissing(err)) {
-        setContactsUnavailable(true)
+      if (!removedOld) {
+        // DELETE 尚未成功：不可宣稱「舊名稱已移除」
+        setPendingReassign(null)
+        if (isContactsRouteMissing(err)) {
+          setContactsUnavailable(true)
+        } else {
+          setError(
+            err instanceof Error ? err.message : '移除舊名稱失敗'
+          )
+        }
       } else {
-        setError(
-          err instanceof Error
-            ? `舊名稱已移除，新名稱還沒加入（${err.message}）`
-            : '舊名稱已移除，新名稱還沒加入'
-        )
+        setPendingReassign({ owner, oldName, newName })
+        if (isContactsRouteMissing(err)) {
+          setContactsUnavailable(true)
+        } else {
+          setError(
+            err instanceof Error
+              ? `舊名稱已移除，新名稱還沒加入（${err.message}）`
+              : '舊名稱已移除，新名稱還沒加入'
+          )
+        }
       }
       await refreshOwnerContacts(owner)
     } finally {
@@ -636,7 +650,10 @@ export function ContactsAssignDialog({ open, onClose, initialOwner }: Props) {
       {reassignTarget && owner && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setReassignTarget(null)}
+          onClick={(e) => {
+            e.stopPropagation()
+            setReassignTarget(null)
+          }}
         >
           <div
             className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl"
@@ -760,7 +777,10 @@ function ConfirmDialog({
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
-      onClick={onCancel}
+      onClick={(e) => {
+        e.stopPropagation()
+        onCancel()
+      }}
     >
       <div
         className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl"
