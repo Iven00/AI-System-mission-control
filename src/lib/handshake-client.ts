@@ -309,7 +309,13 @@ export function createEventSource(
     eventSource.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data)
-        onEvent({ type: data.type || 'message', data })
+        // 原始 JSON 交給呼叫端；名稱轉接由 adaptHandshakeEvent 負責
+        // （先 type、沒有才 event_type，見 handshake-events.ts）
+        const type =
+          (typeof data?.type === 'string' && data.type) ||
+          (typeof data?.event_type === 'string' && data.event_type) ||
+          'message'
+        onEvent({ type, data })
       } catch {
         onEvent({ type: 'message', data: e.data })
       }
