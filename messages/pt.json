@@ -43,7 +43,7 @@
     "loginFailed": "Falha no login",
     "enterUsername": "Digite o nome de usuário",
     "enterPassword": "Digite a senha",
-    "orchestrationTagline": "Orquestração de agentes OpenClaw",
+    "orchestrationTagline": "Mission Control 任務編排",
     "accessRequestSubmitted": "Solicitação de acesso enviada",
     "accessRequestDescription": "Sua solicitação foi enviada a um administrador para análise. Você poderá entrar após a aprovação.",
     "tryAgain": "Tentar novamente",
@@ -112,7 +112,8 @@
     "collapseSidebar": "Recolher barra lateral",
     "expandSidebar": "Expandir barra lateral",
     "more": "Mais",
-    "logout": "Sair"
+    "logout": "Sair",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Idioma",

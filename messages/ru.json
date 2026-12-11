@@ -43,7 +43,7 @@
     "loginFailed": "Ошибка входа",
     "enterUsername": "Введите имя пользователя",
     "enterPassword": "Введите пароль",
-    "orchestrationTagline": "Оркестрация агентов OpenClaw",
+    "orchestrationTagline": "Mission Control 任務編排",
     "accessRequestSubmitted": "Запрос на доступ отправлен",
     "accessRequestDescription": "Ваш запрос отправлен администратору на рассмотрение. Вы сможете войти после одобрения.",
     "tryAgain": "Попробовать снова",
@@ -112,7 +112,8 @@
     "collapseSidebar": "Свернуть боковую панель",
     "expandSidebar": "Развернуть боковую панель",
     "more": "Ещё",
-    "logout": "Выйти"
+    "logout": "Выйти",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "Язык",

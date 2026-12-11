@@ -1,0 +1,38 @@
+{
+  "ac": "AC-TI4.5.4-1",
+  "timings_sec": [
+    2.83,
+    4.05,
+    4.25
+  ],
+  "all_appeared": true,
+  "runs": [
+    {
+      "gamma": "gamma-1796930718402-1",
+      "appeared": true,
+      "elapsed_sec": 2.83,
+      "before": "01-before-gamma-1796930718402-1-2026-12-10T19-25-24-125Z.png",
+      "after": "02-after-gamma-1796930718402-1-2026-12-10T19-25-27-013Z.png",
+      "page_url": "http://127.0.0.1:3045/handshake",
+      "auto_refresh_disabled": true
+    },
+    {
+      "gamma": "gamma-1796930727095-2",
+      "appeared": true,
+      "elapsed_sec": 4.05,
+      "before": "01-before-gamma-1796930727095-2-2026-12-10T19-25-32-943Z.png",
+      "after": "02-after-gamma-1796930727095-2-2026-12-10T19-25-37-038Z.png",
+      "page_url": "http://127.0.0.1:3045/handshake",
+      "auto_refresh_disabled": true
+    },
+    {
+      "gamma": "gamma-1796930737120-3",
+      "appeared": true,
+      "elapsed_sec": 4.25,
+      "before": "01-before-gamma-1796930737120-3-2026-12-10T19-25-42-807Z.png",
+      "after": "02-after-gamma-1796930737120-3-2026-12-10T19-25-47-101Z.png",
+      "page_url": "http://127.0.0.1:3045/handshake",
+      "auto_refresh_disabled": true
+    }
+  ]
+}

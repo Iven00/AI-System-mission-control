@@ -43,7 +43,7 @@
     "loginFailed": "ログインに失敗しました",
     "enterUsername": "ユーザー名を入力",
     "enterPassword": "パスワードを入力",
-    "orchestrationTagline": "OpenClaw エージェントオーケストレーション",
+    "orchestrationTagline": "Mission Control 任務編排",
     "accessRequestSubmitted": "アクセスリクエストが送信されました",
     "accessRequestDescription": "リクエストは管理者に送信されました。承認後にサインインできるようになります。",
     "tryAgain": "再試行",
@@ -112,7 +112,8 @@
     "collapseSidebar": "サイドバーを折りたたむ",
     "expandSidebar": "サイドバーを展開",
     "more": "その他",
-    "logout": "ログアウト"
+    "logout": "ログアウト",
+    "handshake": "Handshake"
   },
   "settings": {
     "language": "言語",

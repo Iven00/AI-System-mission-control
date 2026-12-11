@@ -30,54 +30,14 @@ const navGroups: NavGroup[] = [
   {
     id: 'core',
     items: [
-      { id: 'overview', label: 'Overview', icon: <OverviewIcon />, priority: true, essential: true },
-      { id: 'agents', label: 'Agents', icon: <AgentsIcon />, priority: true, essential: true },
-      { id: 'tasks', label: 'Tasks', icon: <TasksIcon />, priority: true, essential: true },
-      { id: 'chat', label: 'Chat', icon: <ChatIcon />, priority: false, essential: true },
-      { id: 'channels', label: 'Channels', icon: <ChannelsIcon />, priority: false },
-      { id: 'skills', label: 'Skills', icon: <SkillsIcon />, priority: false },
-      { id: 'memory', label: 'Memory', icon: <MemoryIcon />, priority: false },
-    ],
-  },
-  {
-    id: 'observe',
-    label: 'OBSERVE',
-    items: [
-      { id: 'activity', label: 'Activity', icon: <ActivityIcon />, priority: true, essential: true },
-      { id: 'logs', label: 'Logs', icon: <LogsIcon />, priority: false, essential: true },
-      { id: 'cost-tracker', label: 'Cost Tracker', icon: <TokensIcon />, priority: false },
-      { id: 'nodes', label: 'Nodes', icon: <NodesIcon />, priority: false },
-      { id: 'exec-approvals', label: 'Approvals', icon: <ApprovalsIcon />, priority: false },
-      { id: 'office', label: 'Office', icon: <OfficeIcon />, priority: false },
-      { id: 'monitor', label: 'Monitor', icon: <MonitorIcon />, priority: false },
-    ],
-  },
-  {
-    id: 'automate',
-    label: 'AUTOMATE',
-    items: [
-      { id: 'cron', label: 'Cron', icon: <CronIcon />, priority: false },
-      { id: 'webhooks', label: 'Webhooks', icon: <WebhookIcon />, priority: false },
-      { id: 'alerts', label: 'Alerts', icon: <AlertIcon />, priority: false },
-      { id: 'github', label: 'GitHub', icon: <GitHubIcon />, priority: false },
+      { id: 'handshake', label: 'Handshake', icon: <HandshakeIcon />, priority: true, essential: true },
     ],
   },
   {
     id: 'admin',
     label: 'ADMIN',
     items: [
-      { id: 'security', label: 'Security', icon: <SecurityIcon />, priority: false },
-      { id: 'users', label: 'Users', icon: <UsersIcon />, priority: false },
-      { id: 'audit', label: 'Audit', icon: <AuditIcon />, priority: false },
-      {
-        id: 'gateway-parent', label: 'Gateway', icon: <GatewaysIcon />, priority: false,
-        children: [
-          { id: 'gateways', label: 'Gateways', icon: <GatewaysIcon />, priority: false },
-          { id: 'gateway-config', label: 'Config', icon: <GatewayConfigIcon />, priority: false },
-        ],
-      },
-      { id: 'integrations', label: 'Integrations', icon: <IntegrationsIcon />, priority: false },
-      { id: 'debug', label: 'Debug', icon: <DebugIcon />, priority: false },
+      { id: 'logs', label: 'Logs', icon: <LogsIcon />, priority: false, essential: true },
       { id: 'settings', label: 'Settings', icon: <SettingsIcon />, priority: false, essential: true },
     ],
   },
@@ -85,31 +45,8 @@ const navGroups: NavGroup[] = [
 
 // Map nav item IDs to translation keys in the 'nav' namespace
 const navItemTranslationKeys: Record<string, string> = {
-  overview: 'overview',
-  agents: 'agents',
-  tasks: 'tasks',
-  chat: 'chat',
-  channels: 'channels',
-  skills: 'skills',
-  memory: 'memory',
-  activity: 'activity',
+  handshake: 'handshake',
   logs: 'logs',
-  'cost-tracker': 'costTracker',
-  nodes: 'nodes',
-  'exec-approvals': 'approvals',
-  office: 'office',
-  cron: 'cron',
-  webhooks: 'webhooks',
-  alerts: 'alerts',
-  github: 'github',
-  security: 'security',
-  users: 'users',
-  audit: 'audit',
-  'gateway-parent': 'gateway',
-  gateways: 'gateways',
-  'gateway-config': 'config',
-  integrations: 'integrations',
-  debug: 'debug',
   settings: 'settings',
 }
 
@@ -1541,6 +1478,17 @@ function MonitorIcon() {
       <rect x="1" y="2" width="14" height="10" rx="1.5" />
       <polyline points="4,9 6,6 8,8 12,4" />
       <path d="M5 14h6" />
+    </svg>
+  )
+}
+
+function HandshakeIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 8c1-2 3-3 5-3 1 0 2.5.5 2.5.5s1-.5 2.5-.5c2 0 4 1 5 3" />
+      <path d="M4 8c0 2 2 4 4 4s4-2 4-4" />
+      <circle cx="5" cy="6" r="1" />
+      <circle cx="11" cy="6" r="1" />
     </svg>
   )
 }
